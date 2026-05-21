@@ -3,4 +3,7 @@ SW/**
 !SW/TaserControl/
 !SW/TaserControl/src/
 !SW/TaserControl/src/main.cpp
+!SW/2StageBoost/
+!SW/2StageBoost/src/
+!SW/2StageBoost/src/main.cpp
 README.md
