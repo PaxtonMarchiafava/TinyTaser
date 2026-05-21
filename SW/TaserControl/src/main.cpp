@@ -12,21 +12,20 @@
 #include <avr/io.h>
 
 // pins
-#define OutAHSPin 2 // PA4
-#define OutALSPin 3 // PA5
-#define OutBHSPin 6 // PB3
-#define OutBLSPin 7 // PB2
-#define OutCHSPin 4 // PA6
-#define OutCLSPin 5 // PA7
-#define OutDHSPin 11 // PA1
-#define OutDLSPin 12 // PA2
-#define ShockSignalPin 13 // PA3
+#define OutAHSPin PIN4_bm // PA4
+#define OutALSPin PIN5_bm // PA5
+#define OutCHSPin PIN6_bm // PA6
+#define OutCLSPin PIN7_bm // PA7
+#define OutDHSPin PIN1_bm // PA1
+#define OutDLSPin PIN2_bm // PA2
 
+#define OutBHSPin PIN3_bm // PB3
+#define OutBLSPin PIN2_bm // PB2
 
-
-
+#define ShockSignalPin PIN3_bm // PA3
 
 #define twiSlaveAddy 0x67 // TWI slave address
+#define boostAddy 0x69 // twi address of boost converter ic 
 
 uint8_t shockVoltage = 0;
 uint8_t shockRequest = 0; // shockRequest.0 is player 0, and so on
@@ -44,8 +43,8 @@ uint8_t shockRequest = 0; // shockRequest.0 is player 0, and so on
 
 // turns all out pins off
 void allOutputsOff() {
-  PORTA.OUT = 0;
-  PORTB.OUT = 0;
+  PORTA.OUTCLR = 255;
+  PORTB.OUTCLR = 255;
 }
 
 /*
@@ -63,19 +62,19 @@ void disablePeripherals() {
   SPI0.CTRLA &= ~SPI_ENABLE_bm; // disable spi
   USART0.CTRLB &= ~USART_RXEN_bm; // disable usart rx?
   USART0.CTRLB &= ~USART_TXEN_bm; // disable usart tx?
-  TCA0.SINGLE.CTRLA &= ~TCA_SINGLE_ENABLE_bm; // disable 16-bit Timer/Counter Type A
-  TCB0.CTRLA &= ~TCB_ENABLE_bm; // disable 16-bit Timer/Counter Type B
+  // TCA0.SINGLE.CTRLA &= ~TCA_SINGLE_ENABLE_bm; // disable 16-bit Timer/Counter Type A
+  // TCB0.CTRLA &= ~TCB_ENABLE_bm; // disable 16-bit Timer/Counter Type B
   AC0.CTRLA &= ~AC_ENABLE_bm; // disable Analog Comparator
   
 }
 
 void gpioSetup () {
   
-  PORTA.DIRSET = PIN1_bm | PIN2_bm | PIN4_bm | PIN5_bm | PIN6_bm | PIN7_bm;
-  PORTA.OUTCLR = PIN1_bm | PIN2_bm | PIN4_bm | PIN5_bm | PIN6_bm | PIN7_bm;
+  PORTA.DIRSET = OutDHSPin | OutDLSPin | OutAHSPin | OutALSPin | OutCHSPin | OutCLSPin;
+  PORTA.OUTCLR = OutDHSPin | OutDLSPin | OutAHSPin | OutALSPin | OutCHSPin | OutCLSPin;
 
-  PORTB.DIRSET = PIN2_bm | PIN3_bm;
-  PORTB.OUTCLR = PIN2_bm | PIN3_bm;
+  PORTB.DIRSET = OutBLSPin | OutBHSPin;
+  PORTB.OUTCLR = OutBLSPin | OutBHSPin;
 
   // Input: PA3 (ShockSignalPin) — direction defaults to input, enable internal pull-up
   PORTA.PIN3CTRL = PORT_PULLUPEN_bm;
@@ -94,24 +93,27 @@ void onReceiveHandler(int numBytes) { // this is an interrupt, keep it lightweig
 }
 
 void onRequestHandler() {
-  Wire.write(0x00); // I HAVE NOTHING TO OFFER YOU
+  Wire.write(0x67); // I HAVE NOTHING TO OFFER YOU
 }
 
 void i2cSetup () {
   Wire.begin(twiSlaveAddy);
   Wire.onReceive(onReceiveHandler);
   Wire.onRequest(onRequestHandler);
+  TWI0.MCTRLA |= TWI_ENABLE_bm;           // also enable master side
+  TWI0.MSTATUS = TWI_BUSSTATE_IDLE_gc;    // force master bus state to idle
 }
 
 void setup() {
   gpioSetup();
 
-  
   disablePeripherals();
-  
-  delay(10); // wait for boost converter to turn on
-  i2cSetup();
 
+  allOutputsOff();
+
+  delay(10); // wait for boost converter to turn on
+  
+  i2cSetup();
 
 }
 
@@ -159,15 +161,15 @@ void shock(uint8_t user = 3, uint16_t duration = 1000, float frequency = 40) { /
   for (uint16_t i = 0; i < cycles; i++) {
 
     // step 2, High side A/C + Low side B/D
-    if (user & 1) { PORTA.OUT |= PIN7_bm;  PORTB.OUT |= PIN3_bm; }
-    if (user & 2) { PORTA.OUT |= PIN2_bm | PIN4_bm; }
+    if (user & 1) { PORTA.OUT |= OutAHSPin | OutDLSPin; }
+    if (user & 2) { PORTA.OUT |= OutCHSPin; PORTB.OUT = OutBLSPin; }
     waitUs(onTime_us); // let current pass through human
     allOutputsOff();
     delayMicroseconds(deadTime);
     
     // step 4, Low side A/C + HIGH side B/D
-    if (user & 1) { PORTA.OUT |= PIN6_bm;  PORTB.OUT |= PIN2_bm; }
-    if (user & 2) { PORTA.OUT |= PIN2_bm | PIN4_bm; }
+    if (user & 1) { PORTA.OUT |= OutALSPin | OutDHSPin; }
+    if (user & 2) { PORTA.OUT |= OutCLSPin; PORTB.OUT = OutBHSPin; }
     waitUs(onTime_us); // let current pass through human
     allOutputsOff();
     delayMicroseconds(deadTime);
@@ -175,17 +177,19 @@ void shock(uint8_t user = 3, uint16_t duration = 1000, float frequency = 40) { /
   }
 
   // Last step, turn everything low to charge bootstrap
-  PORTA.OUT = PIN2_bm | PIN5_bm | PIN7_bm;
-  PORTB.OUT = PIN2_bm;
+  PORTA.OUT = OutALSPin | OutCLSPin | OutDLSPin;
+  PORTB.OUT = OutBLSPin;
 
 }
 
 void loop() {
 
-  if (!(PORTA.IN & PIN3_bm)) { // this would be better off as an interrupt. Sometimes im lazy
+
+/*
+  if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
     for (uint8_t i = 0; i < 10; i++) {
       delayMicroseconds(10);
-      if ((PORTA.IN & PIN3_bm)) { // if its back on, it was just noise
+      if ((PORTA.IN & ShockSignalPin)) { // if its back on, it was just noise
         break;
       }
 
@@ -199,8 +203,21 @@ void loop() {
     shock(shockRequest);
     shockRequest = 0; // reset shock request
   }
+*/
 
-  // sleepDevice();
-
+  Wire.beginTransmission(boostAddy);
+  Wire.write(11);
+  Wire.endTransmission();
+  
+  delay(20000);
+  
+  
+  Wire.beginTransmission(boostAddy);
+  Wire.write(15);
+  Wire.endTransmission();
+  
+  
+  delay(20000);
+  
 }
 
