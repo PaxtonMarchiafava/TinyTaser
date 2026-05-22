@@ -47,6 +47,13 @@ void allOutputsOff() {
   PORTB.OUTCLR = 255;
 }
 
+// i2c write to boost converter
+void setShockVoltage(uint8_t voltage) {
+  Wire.beginTransmission(boostAddy);
+  Wire.write(voltage);
+  Wire.endTransmission();
+}
+
 /*
 ┌──────┐┌──────┐┌──────┐┌──────┐┌──────┐┌──────┐
 │  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  │
@@ -100,6 +107,7 @@ void i2cSetup () {
   Wire.begin(twiSlaveAddy);
   Wire.onReceive(onReceiveHandler);
   Wire.onRequest(onRequestHandler);
+  
   TWI0.MCTRLA |= TWI_ENABLE_bm;           // also enable master side
   TWI0.MSTATUS = TWI_BUSSTATE_IDLE_gc;    // force master bus state to idle
 }
@@ -110,10 +118,12 @@ void setup() {
   disablePeripherals();
 
   allOutputsOff();
+  
+  i2cSetup();
 
   delay(10); // wait for boost converter to turn on
   
-  i2cSetup();
+  // setShockVoltage(15);
 
 }
 
@@ -126,6 +136,7 @@ void setup() {
 │  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  │
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 */
+
 
 // set sleep modes
 void sleepDevice() {
@@ -148,7 +159,7 @@ void waitUs(uint32_t us) {
   if (us_part) delayMicroseconds(us_part);
 }
 
-void shock(uint8_t user = 3, uint16_t duration = 1000, float frequency = 40) { // ms, Hz
+void shock(uint8_t user = 3, uint16_t duration = 500, float frequency = 40) { // ms, Hz
   const uint16_t deadTime = 2; // time with all off to avoid shootThrough
   uint16_t cycles = ((duration * frequency) / 1000);
   uint32_t halfCyclePeriod = (uint32_t)(500000.0f / frequency); // µs per half-cycle
@@ -185,39 +196,23 @@ void shock(uint8_t user = 3, uint16_t duration = 1000, float frequency = 40) { /
 void loop() {
 
 
-/*
-  if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
-    for (uint8_t i = 0; i < 10; i++) {
-      delayMicroseconds(10);
-      if ((PORTA.IN & ShockSignalPin)) { // if its back on, it was just noise
-        break;
-      }
+  // if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
+  //   for (uint8_t i = 0; i < 10; i++) {
+  //     delayMicroseconds(10);
+  //     if ((PORTA.IN & ShockSignalPin)) { // if its back on, it was just noise
+  //       break;
+  //     }
+  //     if (i == 10) {
+  //       shock();
+  //     }
+  //   }
+  // }
 
-      if (i == 10) {
-        shock();
-      }
-    }
-  }
+  // if (shockRequest) {
+  //   shock(shockRequest);
+  //   shockRequest = 0; // reset shock request
+  // }
 
-  if (shockRequest) {
-    shock(shockRequest);
-    shockRequest = 0; // reset shock request
-  }
-*/
-
-  Wire.beginTransmission(boostAddy);
-  Wire.write(11);
-  Wire.endTransmission();
-  
-  delay(20000);
-  
-  
-  Wire.beginTransmission(boostAddy);
-  Wire.write(15);
-  Wire.endTransmission();
-  
-  
-  delay(20000);
   
 }
 

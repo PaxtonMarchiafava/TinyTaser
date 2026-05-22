@@ -45,7 +45,8 @@ void twiReceive(int byteCount) {
   }
 }
 
-uint32_t getShockVoltage() { // ADC in mV
+// adc reading in mV adjucted for voltage divider. costs a few hundred cpu cycles which fucks the boost timing when called within the feedback loop
+uint32_t getShockVoltage() {
   uint32_t adcValue = ADC0.RES;
   uint32_t AdcVref = 2500; // mv — 2.5V internal reference
   uint32_t voltageDividerRatio = 40; // 100k - 2.5k
@@ -54,7 +55,7 @@ uint32_t getShockVoltage() { // ADC in mV
   // * ref to get actual voltage at adc
   // * divider ratio to get voltage before divider
   // * 1000 to convert to mv
-  return (((adcValue * AdcVref * voltageDividerRatio) / 1023UL));
+  return (((adcValue * AdcVref * voltageDividerRatio) / 1023UL)); // bitshift rather than divide for speed?
 }
 
 // Sets PA3 and PA6 to state
@@ -161,13 +162,6 @@ void delayCpuCycles(uint16_t cycles) {
 
 void loop() {
 
-  // if (getShockVoltage() > 25000) {
-  //   setPin(Stage2Boost, true);
-  // } else {
-  //   setPin(Stage2Boost, false);
-  // }
-  
-
   int32_t error = shockVoltageSetpoint - getShockVoltage();
 
   int32_t onTime = error;
@@ -176,15 +170,14 @@ void loop() {
   
 
   if (onTime > 0) {
-    // setPin(Stage1Boost, true);
     setPin(Stage1Boost, true);
+    setPin(Stage2Boost, true);
     delayCpuCycles(onTime);
-    // setPin(Stage1Boost, false);
     setPin(Stage1Boost, false);
+    setPin(Stage2Boost, false);
   }
-  delayCpuCycles(27 - onTime); // bunch of math needs to be done to subtract time it takes to calculate error
+  // delayCpuCycles(27 - onTime); // commented out to try to get better reaction time from boost
 
-
-
+  
 }
 
