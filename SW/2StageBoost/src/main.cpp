@@ -24,7 +24,7 @@
 
 #define twiSlaveAddy 0x69 // TWI slave address
 
-volatile uint32_t shockVoltageSetpoint = 30000; // initialize boost
+volatile uint32_t shockVoltageSetpoint = 10000; // initialize boost
 volatile uint16_t ADCClosedLoopTarget = 0; // target boost loop tries to keep feedback at
 
 
@@ -197,7 +197,7 @@ void loop() {
 
   ///* new loop
   cli();
-  int32_t onTime = (ADCClosedLoopTarget - ADC0.RES) >> 1;
+  int32_t onTime = ((int32_t)ADCClosedLoopTarget - (int32_t)ADC0.RES) >> 1;
   sei();
   
   if (onTime > 25) onTime = 25; // inductor saturation limit
