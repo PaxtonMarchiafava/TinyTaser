@@ -15,7 +15,6 @@
 #include <avr/sleep.h> // sleep
 #include <avr/interrupt.h>
 #include <avr/power.h>
-#include <avr/wdt.h>
 #include <avr/io.h>
 
 #define Stage2Boost PIN6_bm // pa6
@@ -25,7 +24,8 @@
 
 #define twiSlaveAddy 0x69 // TWI slave address
 
-volatile uint32_t shockVoltageSetpoint = 13000; // initialize boost at 13V
+volatile uint32_t shockVoltageSetpoint = 30000; // initialize boost
+volatile uint16_t ADCClosedLoopTarget = 0; // target boost loop tries to keep feedback at
 
 
 /*
@@ -38,11 +38,22 @@ volatile uint32_t shockVoltageSetpoint = 13000; // initialize boost at 13V
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 */
 
+void updateTarget() {
+  uint32_t AdcVref = 2500; // mv — 2.5V internal reference
+  uint32_t voltageDividerRatio = 40; // 100k - 2.5k
+
+  ADCClosedLoopTarget = ((shockVoltageSetpoint * 1023UL) / (AdcVref * voltageDividerRatio));
+}
 
 void twiReceive(int byteCount) {
   if (Wire.available()) {
     shockVoltageSetpoint = Wire.read() * 1000UL; // data comes in in volts, convert to mv
   }
+
+  while (Wire.available()) // clear buffer of any extra data
+    Wire.read();
+
+  updateTarget();
 }
 
 // adc reading in mV adjucted for voltage divider. costs a few hundred cpu cycles which fucks the boost timing when called within the feedback loop
@@ -136,11 +147,12 @@ void setup() {
   ADCSetup();
 
   i2cSetup();
+
+  updateTarget();
   
   disablePeripherals();
-
-  setPin(Stage1Boost, false);
-  setPin(Stage2Boost, false);
+  
+  delay(5); // let the system settle before boosting
 
 }
 
@@ -162,13 +174,15 @@ void delayCpuCycles(uint16_t cycles) {
 
 void loop() {
 
-  int32_t error = shockVoltageSetpoint - getShockVoltage();
+  /* old control method
 
+  int32_t error = shockVoltageSetpoint - getShockVoltage();
+  
   int32_t onTime = error;
   if (onTime > 25) onTime = 25; // inductor saturation limit
   if (onTime < 0) onTime = 0;
   
-
+  
   if (onTime > 0) {
     setPin(Stage1Boost, true);
     setPin(Stage2Boost, true);
@@ -176,7 +190,33 @@ void loop() {
     setPin(Stage1Boost, false);
     setPin(Stage2Boost, false);
   }
-  // delayCpuCycles(27 - onTime); // commented out to try to get better reaction time from boost
+  delayCpuCycles(27 - onTime); // commented out to try to get better reaction time from boost
+  
+  */
+
+
+  ///* new loop
+  cli();
+  int32_t onTime = (ADCClosedLoopTarget - ADC0.RES) >> 1;
+  sei();
+  
+  if (onTime > 25) onTime = 25; // inductor saturation limit
+  if (onTime < 0) onTime = 0;
+  
+  
+  cli();
+  if (onTime > 0) {
+    setPin(Stage1Boost, true);
+    setPin(Stage2Boost, true);
+    delayCpuCycles(onTime);
+    setPin(Stage1Boost, false);
+    setPin(Stage2Boost, false);
+  }
+  sei();
+  
+  delayCpuCycles(26 - onTime);
+
+  //*/
 
   
 }
