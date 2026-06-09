@@ -1,5 +1,6 @@
 
 SW/**
+Examples/**
 !SW/TaserControl/
 !SW/TaserControl/src/
 !SW/TaserControl/src/main.cpp

@@ -41,6 +41,14 @@ uint8_t shockRequest = 0; // shockRequest.0 is player 0, and so on
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 */
 
+// splits delays because delayMicroseconds can only count to 16383
+void waitUs(uint32_t us) {
+  uint32_t ms_part = us / 1000; // as fas as I know this should auto truncate
+  uint16_t us_part = us % 1000;
+  if (ms_part) delay(ms_part);
+  if (us_part) delayMicroseconds(us_part);
+}
+
 // turns all out pins off
 void allOutputsOff() {
   PORTA.OUTCLR = 255;
@@ -123,7 +131,7 @@ void setup() {
 
   delay(10); // wait for boost converter to turn on
   
-  // setShockVoltage(15);
+  setShockVoltage(20);
 
 }
 
@@ -137,29 +145,7 @@ void setup() {
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 */
 
-
-// set sleep modes
-void sleepDevice() {
-  // SLEEP_MODE_IDLE, SLEEP_MODE_STANDBY, SLEEP_MODE_PWR_DOWN
-  set_sleep_mode(SLEEP_MODE_PWR_DOWN);
-  
-  // sleep_enable();
-  sei(); // enable interrupt
-  sleep_mode();
-  cli(); // disable interrupt
-
-  // sleep_disable();
-}
-
-// splits delays because delayMicroseconds can only count to 16383
-void waitUs(uint32_t us) {
-  uint32_t ms_part = us / 1000; // as fas as I know this should auto truncate
-  uint16_t us_part = us % 1000;
-  if (ms_part) delay(ms_part);
-  if (us_part) delayMicroseconds(us_part);
-}
-
-void shock(uint8_t user = 3, uint16_t duration = 500, float frequency = 40) { // ms, Hz
+void shock(uint8_t user = 3, uint16_t duration = 500, float frequency = 35) { // ms, Hz
   const uint16_t deadTime = 2; // time with all off to avoid shootThrough
   uint16_t cycles = ((duration * frequency) / 1000);
   uint32_t halfCyclePeriod = (uint32_t)(500000.0f / frequency); // µs per half-cycle
@@ -193,25 +179,30 @@ void shock(uint8_t user = 3, uint16_t duration = 500, float frequency = 40) { //
 
 }
 
+// set sleep modes
+void sleepDevice() {
+  // SLEEP_MODE_IDLE, SLEEP_MODE_STANDBY, SLEEP_MODE_PWR_DOWN
+  set_sleep_mode(SLEEP_MODE_PWR_DOWN);
+  
+  // sleep_enable();
+  sei(); // enable interrupt
+  sleep_mode();
+  cli(); // disable interrupt
+
+  // sleep_disable();
+}
+
 void loop() {
 
 
-  // if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
-  //   for (uint8_t i = 0; i < 10; i++) {
-  //     delayMicroseconds(10);
-  //     if ((PORTA.IN & ShockSignalPin)) { // if its back on, it was just noise
-  //       break;
-  //     }
-  //     if (i == 10) {
-  //       shock();
-  //     }
-  //   }
-  // }
+  if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
+    shock();
+  }
 
-  // if (shockRequest) {
-  //   shock(shockRequest);
-  //   shockRequest = 0; // reset shock request
-  // }
+  if (shockRequest) {
+    shock(shockRequest);
+    shockRequest = 0; // reset shock request
+  }
 
   
 }
