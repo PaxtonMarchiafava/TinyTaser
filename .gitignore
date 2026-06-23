@@ -1,10 +1,18 @@
 
 SW/**
 Examples/**
+
 !SW/TaserControl/
 !SW/TaserControl/src/
 !SW/TaserControl/src/main.cpp
+
 !SW/2StageBoost/
 !SW/2StageBoost/src/
 !SW/2StageBoost/src/main.cpp
+
+!Examples/ArduinoBridge/
+!Examples/ArduinoBridge/src/
+!Examples/ArduinoBridge/src/main.cpp
+!Examples/MinecraftHealthBar.PY
+
 README.md
