@@ -25,14 +25,10 @@ void setup() {
 
   while (!Serial) { ; }
 
-  // Serial.println("go!");
 }
-
-String s = "";
 
 void loop() {
   
-  /*
   delay(1);
   if (Serial.available()) {
     voltage = Serial.read();
@@ -46,18 +42,6 @@ void loop() {
     writeValues(0x08, voltage, user);
     user = 0;
   }
-  */
-
-  while (Serial.available()) {
-    s += (char) Serial.read();
-  }
-  
-  if (s.length() > 0) {
-    Serial.print(s);
-    s = "";
-  }
-  
-
 
 }
 

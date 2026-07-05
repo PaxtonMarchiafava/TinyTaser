@@ -4,8 +4,6 @@ import tkinter
 import time
 import serial
 
-
-
 healthBarArea = (600, 1000, 320, 35) # area in full screenshot that health bar shows up
 
 
@@ -85,7 +83,7 @@ def setupSerial():
   # time.sleep(4)
 
 def dataToTaser (voltage, user):
-  print("Sending data to gateway arduino")
+  print("Sending data to gateway arduino: Volatge: " + voltage + " User: " + user)
   gateway.write(bytes([voltage, user]))
 
 '''
@@ -98,42 +96,26 @@ def dataToTaser (voltage, user):
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 '''
 
-gateway = serial.Serial()  # open serial port
-setupSerial()
+def run():
 
+  gateway = serial.Serial()  # open serial port
+  setupSerial()
 
-'''
-health = 0
-newHealth = 0
+  health = 0
+  newHealth = 0
 
-while (1==1):
-  time.sleep(0.05)
-  newHealth = getHealth()
+  while (1==1):
+    time.sleep(0.05)
+    newHealth = getHealth()
 
-  if (health > newHealth):
-    dataToTaser(20, 3)
-    print("⚡⚡⚡⚡")
+    if (health > newHealth): # means heath has decreased
+      dataToTaser(30, 3)
+      print("⚡⚡⚡⚡")
 
-  if (health != newHealth):
-    health = newHealth
+    if (health != newHealth):
+      health = newHealth
 
-  print(health)
-'''
+    print(health)
 
-
-# dataToTaser(20, 3)
-
-s = ""
-
-while (1==1):
-  a = input("go ahead:")
-  gateway.write(a.encode())
-  time.sleep(0.05)
-
-  while (gateway.in_waiting > 0):
-    s.append(gateway.read())
-
-  if (len(s) > 0):
-    print(s)
-    s = ""
-
+if __name__ == "__main__":
+  run()
