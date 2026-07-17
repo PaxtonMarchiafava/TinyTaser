@@ -197,7 +197,7 @@ void loop() {
 
   ///* new loop
   cli();
-  int32_t onTime = ((int32_t)ADCClosedLoopTarget - (int32_t)ADC0.RES) >> 1;
+  int32_t onTime = ((int32_t)ADCClosedLoopTarget - (int32_t)ADC0.RES); // >> 1;
   sei();
   
   if (onTime > 25) onTime = 25; // inductor saturation limit
