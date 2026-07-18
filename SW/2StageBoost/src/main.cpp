@@ -1,4 +1,3 @@
-// 09939
 
 // code for 2 stage boost converter on the tiny taser
 // only the final output has feedback (design flaw) so you need to be careful because it will probably merc the pull down mosfet if the first stage gets too high.
@@ -197,7 +196,7 @@ void loop() {
 
   ///* new loop
   cli();
-  int32_t onTime = ((int32_t)ADCClosedLoopTarget - (int32_t)ADC0.RES); // >> 1;
+  int32_t onTime = ((int32_t)ADCClosedLoopTarget - (int32_t)ADC0.RES);// >> 1;
   sei();
   
   if (onTime > 25) onTime = 25; // inductor saturation limit
