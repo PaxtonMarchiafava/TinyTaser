@@ -145,6 +145,29 @@ void setup() {
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 */
 
+void setChannel (uint8_t channel, uint8_t state) { // 0 for high impedance, 1 for high, 2 for low, short not allowed
+  switch (channel) {
+  case 1:
+    PORTA.OUT &= ~(OutAHSPin & OutALSPin); // reset a channel
+    if (state == 1) { PORTA.OUT |= OutAHSPin; }
+    else if (state == 2) { PORTA.OUT |= OutALSPin; }
+    
+    break;
+  case 2:
+    /* code */
+    break;
+  case 3:
+    /* code */
+    break;
+  case 4:
+    /* code */
+    break;
+  
+  default:
+    break;
+  }
+}
+
 void shock(uint8_t user = 3, uint16_t duration = 500, float frequency = 35) { // ms, Hz
   const uint16_t deadTime = 2; // time with all off to avoid shootThrough
   uint16_t cycles = ((duration * frequency) / 1000);
