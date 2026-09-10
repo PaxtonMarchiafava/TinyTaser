@@ -1,9 +1,5 @@
 
 // code for 2 stage boost converter on the tiny taser
-// only the final output has feedback (design flaw) so you need to be careful because it will probably merc the pull down mosfet if the first stage gets too high.
-// if there is no boosting done on the second stage, the feedback can be used as if it were for the first stage, and you can make sure voltage<stage1FetBreakdown(2N7002=60V)
-// Not sure how to make safe with 2nd stage boost yet
-
 
 // using the compiler flag -Os
 
@@ -16,10 +12,9 @@
 #include <avr/power.h>
 #include <avr/io.h>
 
-#define Stage2Boost PIN6_bm // pa6
-#define Stage1Boost PIN3_bm // pa3
-
-#define feedbackPin PIN7_bm // pa7
+#define boostGate PIN6_bm // pa6
+#define stage1FeedbackPin PIN3_bm // pa7
+#define stage2FeedbackPin PIN7_bm // pa7
 
 #define twiSlaveAddy 0x69 // TWI slave address
 
@@ -39,7 +34,7 @@ volatile uint16_t ADCClosedLoopTarget = 0; // target boost loop tries to keep fe
 
 void updateTarget() {
   uint32_t AdcVref = 2500; // mv — 2.5V internal reference
-  uint32_t voltageDividerRatio = 40; // 100k - 2.5k
+  float voltageDividerRatio = 1 / (1120 / (1120 + 39000)); // 39k - 1120
 
   ADCClosedLoopTarget = ((shockVoltageSetpoint * 1023UL) / (AdcVref * voltageDividerRatio));
 }
