@@ -63,7 +63,7 @@ uint32_t getShockVoltage() {
   return (((adcValue * AdcVref * voltageDividerRatio) / 1023UL)); // bitshift rather than divide for speed?
 }
 
-// Sets PA3 and PA6 to state
+// accepts pin bitmask and a state (this only works because the attiny202 only has one io port)
 void setPin(uint8_t pin, bool state) {
   if (state) {
     PORTA.OUTSET = pin;
@@ -85,20 +85,23 @@ void setPin(uint8_t pin, bool state) {
 void ADCSetup() {
   
   ADC0.CTRLA |= ADC_RESSEL_10BIT_gc; // 10-bit resolution
+  
 
-  ADC0.CTRLA |= ADC_FREERUN_bm; // enable free running mode
+  // dont enable free run anymore. We are swapping between channels.
+  // ADC0.CTRLA |= ADC_FREERUN_bm; // enable free running mode
 
-  VREF.CTRLA = VREF_ADC0REFSEL_2V5_gc;   // 2.5V internal reference
-  ADC0.CTRLC &= ~ADC_REFSEL_gm;          // use internal VREF
+  VREF.CTRLA = VREF_ADC0REFSEL_2V5_gc; // 2.5V internal reference
+  ADC0.CTRLC &= ~ADC_REFSEL_gm; // use internal VREF
 
   ADC0.CTRLC |= ADC_PRESC_gm; // clock prescaler
 
-  ADC0.MUXPOS |= ADC_MUXPOS_AIN7_gc; // Set pin PA7 as ADC input
+  // ADC0.MUXPOS |= ADC_MUXPOS_AIN3_gc; // Pin 3 as stage 1 feedback
+  // ADC0.MUXPOS |= ADC_MUXPOS_AIN7_gc; // Pin 7 as stage 2 feedback
 
   ADC0.CTRLA |= ADC_ENABLE_bm;
 
   PORTA.PIN7CTRL = PORT_ISC_INPUT_DISABLE_gc; // disable digital input buffer on PA7
-  ADC0.COMMAND = ADC_STCONV_bm; // start first conversion (free-run continues automatically)
+  ADC0.COMMAND = ADC_STCONV_bm; // start conversion (free-run continues automatically)
 
 }
 
@@ -160,6 +163,11 @@ void setup() {
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 */
 
+void SetADCFB1 () {
+  ADC0.MUXPOS = ADC_MUXPOS_AIN3_gc; // Pin 3 as stage 1 feedback
+  ADC0.COMMAND = ADC_STCONV_bm; // start conversion
+}
+
 void delayCpuCycles(uint16_t cycles) {
   while (cycles--) {
     asm volatile ("nop\n");
@@ -168,28 +176,7 @@ void delayCpuCycles(uint16_t cycles) {
 
 void loop() {
 
-  /* old control method
 
-  int32_t error = shockVoltageSetpoint - getShockVoltage();
-  
-  int32_t onTime = error;
-  if (onTime > 25) onTime = 25; // inductor saturation limit
-  if (onTime < 0) onTime = 0;
-  
-  
-  if (onTime > 0) {
-    setPin(Stage1Boost, true);
-    setPin(Stage2Boost, true);
-    delayCpuCycles(onTime);
-    setPin(Stage1Boost, false);
-    setPin(Stage2Boost, false);
-  }
-  delayCpuCycles(27 - onTime); // commented out to try to get better reaction time from boost
-  
-  */
-
-
-  ///* new loop
   cli();
   int32_t onTime = ((int32_t)ADCClosedLoopTarget - (int32_t)ADC0.RES);// >> 1;
   sei();
@@ -200,17 +187,14 @@ void loop() {
   
   cli();
   if (onTime > 0) {
-    setPin(Stage1Boost, true);
-    setPin(Stage2Boost, true);
+    setPin(boostGate, true);
     delayCpuCycles(onTime);
-    setPin(Stage1Boost, false);
-    setPin(Stage2Boost, false);
+    setPin(boostGate, false);
   }
   sei();
   
   delayCpuCycles(26 - onTime);
 
-  //*/
 
   
 }
