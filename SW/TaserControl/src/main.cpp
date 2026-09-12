@@ -12,15 +12,15 @@
 #include <avr/io.h>
 
 // pins
-#define OutAHSPin PIN4_bm // PA4
-#define OutALSPin PIN5_bm // PA5
-#define OutCHSPin PIN6_bm // PA6
-#define OutCLSPin PIN7_bm // PA7
-#define OutDHSPin PIN1_bm // PA1
-#define OutDLSPin PIN2_bm // PA2
+#define OutAHSPin PIN3_bm // PB3
+#define OutALSPin PIN2_bm // PB2
+#define OutBHSPin PIN5_bm // PA5
+#define OutBLSPin PIN4_bm // PA4
+#define OutCHSPin PIN3_bm // PA3
+#define OutCLSPin PIN2_bm // PA2
+#define OutDHSPin PIN6_bm // PA6
+#define OutDLSPin PIN7_bm // PA7
 
-#define OutBHSPin PIN3_bm // PB3
-#define OutBLSPin PIN2_bm // PB2
 
 #define ShockSignalPin PIN3_bm // PA3
 
@@ -147,24 +147,38 @@ void setup() {
 
 void setChannel (uint8_t channel, uint8_t state) { // 0 for high impedance, 1 for high, 2 for low, short not allowed
   switch (channel) {
-  case 1:
-    PORTA.OUT &= ~(OutAHSPin & OutALSPin); // reset a channel
-    if (state == 1) { PORTA.OUT |= OutAHSPin; }
-    else if (state == 2) { PORTA.OUT |= OutALSPin; }
-    
-    break;
-  case 2:
-    /* code */
-    break;
-  case 3:
-    /* code */
-    break;
-  case 4:
-    /* code */
-    break;
-  
-  default:
-    break;
+    case 1:
+      PORTB.OUT &= ~(OutAHSPin & OutALSPin); // reset channel
+      asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
+      
+      if (state == 1) { PORTB.OUT |= OutAHSPin; }
+      else if (state == 2) { PORTB.OUT |= OutALSPin; }
+      // state 3 would cause a shoot through
+
+      break;
+    case 2:
+      PORTA.OUT &= ~(OutBHSPin & OutBLSPin); // reset channel
+      asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
+
+      if (state == 1) { PORTA.OUT |= OutBHSPin; }
+      else if (state == 2) { PORTA.OUT |= OutBLSPin; }
+      break;
+    case 3:
+      PORTA.OUT &= ~(OutCHSPin & OutCLSPin); // reset channel
+      asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
+
+      if (state == 1) { PORTA.OUT |= OutCHSPin; }
+      else if (state == 2) { PORTA.OUT |= OutCLSPin; }
+      break;
+    case 4:
+      PORTA.OUT &= ~(OutDHSPin & OutDLSPin); // reset channel
+      asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
+
+      if (state == 1) { PORTA.OUT |= OutDHSPin; }
+      else if (state == 2) { PORTA.OUT |= OutDLSPin; }    
+      break;
+    default:
+      break;
   }
 }
 

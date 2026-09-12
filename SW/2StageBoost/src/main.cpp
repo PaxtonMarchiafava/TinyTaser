@@ -63,7 +63,7 @@ uint32_t getShockVoltage() {
   return (((adcValue * AdcVref * voltageDividerRatio) / 1023UL)); // bitshift rather than divide for speed?
 }
 
-// accepts pin bitmask and a state (this only works because the attiny202 only has one io port)
+// Sets PA3 and PA6 to state
 void setPin(uint8_t pin, bool state) {
   if (state) {
     PORTA.OUTSET = pin;
@@ -87,21 +87,19 @@ void ADCSetup() {
   ADC0.CTRLA |= ADC_RESSEL_10BIT_gc; // 10-bit resolution
   
 
-  // dont enable free run anymore. We are swapping between channels.
-  // ADC0.CTRLA |= ADC_FREERUN_bm; // enable free running mode
+  ADC0.CTRLA |= ADC_FREERUN_bm; // enable free running mode
 
-  VREF.CTRLA = VREF_ADC0REFSEL_2V5_gc; // 2.5V internal reference
-  ADC0.CTRLC &= ~ADC_REFSEL_gm; // use internal VREF
+  VREF.CTRLA = VREF_ADC0REFSEL_2V5_gc;   // 2.5V internal reference
+  ADC0.CTRLC &= ~ADC_REFSEL_gm;          // use internal VREF
 
   ADC0.CTRLC |= ADC_PRESC_gm; // clock prescaler
 
-  // ADC0.MUXPOS |= ADC_MUXPOS_AIN3_gc; // Pin 3 as stage 1 feedback
-  // ADC0.MUXPOS |= ADC_MUXPOS_AIN7_gc; // Pin 7 as stage 2 feedback
+  ADC0.MUXPOS |= ADC_MUXPOS_AIN7_gc; // Set pin PA7 as ADC input
 
   ADC0.CTRLA |= ADC_ENABLE_bm;
 
   PORTA.PIN7CTRL = PORT_ISC_INPUT_DISABLE_gc; // disable digital input buffer on PA7
-  ADC0.COMMAND = ADC_STCONV_bm; // start conversion (free-run continues automatically)
+  ADC0.COMMAND = ADC_STCONV_bm; // start first conversion (free-run continues automatically)
 
 }
 
@@ -123,12 +121,11 @@ void disablePeripherals() {
 
 void gpioSetup () {
 
-  PORTA_DIRSET = Stage1Boost | Stage2Boost; // PA3+PA6 as out
-  setPin(Stage1Boost, false); // ensure init low
-  setPin(Stage2Boost, false); // ensure init low
+  PORTA_DIRSET = boostGate; // PA3+PA6 as out
+  setPin(boostGate, false); // ensure init low
 
 
-  PORTA.OUTCLR = Stage1Boost | Stage2Boost;
+  PORTA.OUTCLR = boostGate;
 
   // set_sleep_mode(SLEEP_MODE_PWR_DOWN);
   // sei();
@@ -162,11 +159,6 @@ void setup() {
 │  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  │
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 */
-
-void SetADCFB1 () {
-  ADC0.MUXPOS = ADC_MUXPOS_AIN3_gc; // Pin 3 as stage 1 feedback
-  ADC0.COMMAND = ADC_STCONV_bm; // start conversion
-}
 
 void delayCpuCycles(uint16_t cycles) {
   while (cycles--) {
