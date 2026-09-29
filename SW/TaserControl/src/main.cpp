@@ -21,8 +21,8 @@
 #define OutDHSPin PIN6_bm // PA6
 #define OutDLSPin PIN7_bm // PA7
 
+#define ShockSignalPin PIN1_bm // PA1
 
-#define ShockSignalPin PIN3_bm // PA3
 
 #define twiSlaveAddy 0x67 // TWI slave address
 #define boostAddy 0x69 // twi address of boost converter ic 
@@ -85,11 +85,12 @@ void disablePeripherals() {
 
 void gpioSetup () {
   
-  PORTA.DIRSET = OutDHSPin | OutDLSPin | OutAHSPin | OutALSPin | OutCHSPin | OutCLSPin;
-  PORTA.OUTCLR = OutDHSPin | OutDLSPin | OutAHSPin | OutALSPin | OutCHSPin | OutCLSPin;
+  PORTA.DIRSET = OutDHSPin | OutDLSPin | OutBHSPin | OutBLSPin | OutCHSPin | OutCLSPin;
+  PORTA.OUTCLR = OutDHSPin | OutDLSPin | OutBHSPin | OutBLSPin | OutCHSPin | OutCLSPin;
 
-  PORTB.DIRSET = OutBLSPin | OutBHSPin;
-  PORTB.OUTCLR = OutBLSPin | OutBHSPin;
+  PORTB.DIRSET = OutALSPin | OutAHSPin;
+  PORTB.OUTCLR = OutALSPin | OutAHSPin;
+
 
   // Input: PA3 (ShockSignalPin) — direction defaults to input, enable internal pull-up
   PORTA.PIN3CTRL = PORT_PULLUPEN_bm;
@@ -123,9 +124,9 @@ void i2cSetup () {
 void setup() {
   gpioSetup();
 
-  disablePeripherals();
-
   allOutputsOff();
+
+  disablePeripherals();
   
   i2cSetup();
 
@@ -150,7 +151,6 @@ void setChannel (uint8_t channel, uint8_t state) { // 0 for high impedance, 1 fo
     case 1:
       PORTB.OUT &= ~(OutAHSPin & OutALSPin); // reset channel
       asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
-      
       if (state == 1) { PORTB.OUT |= OutAHSPin; }
       else if (state == 2) { PORTB.OUT |= OutALSPin; }
       // state 3 would cause a shoot through
@@ -178,6 +178,7 @@ void setChannel (uint8_t channel, uint8_t state) { // 0 for high impedance, 1 fo
       else if (state == 2) { PORTA.OUT |= OutDLSPin; }    
       break;
     default:
+      // what were you even trying to do?
       break;
   }
 }
@@ -232,14 +233,23 @@ void sleepDevice() {
 void loop() {
 
 
-  if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
-    shock();
-  }
+  // if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
+  //   shock();
+  // }
 
-  if (shockRequest) {
-    shock(shockRequest);
-    shockRequest = 0; // reset shock request
-  }
+  // if (shockRequest) {
+  //   shock(shockRequest);
+  //   shockRequest = 0; // reset shock request
+  // }
+
+  setChannel(1, 0);
+  delay(1000);
+  setChannel(1, 1);
+  delay(2000);
+  setChannel(1, 0);
+  delay(1000);
+  setChannel(1, 2);
+  delay(2000);
 
   
 }

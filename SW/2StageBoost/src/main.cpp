@@ -18,9 +18,8 @@
 
 #define twiSlaveAddy 0x69 // TWI slave address
 
-volatile uint32_t shockVoltageSetpoint = 10000; // initialize boost
+volatile uint32_t shockVoltageSetpoint = 15000; // initialize boost
 volatile uint16_t ADCClosedLoopTarget = 0; // target boost loop tries to keep feedback at
-
 
 /*
 ┌──────┐┌──────┐┌──────┐┌──────┐┌──────┐┌──────┐
@@ -33,8 +32,8 @@ volatile uint16_t ADCClosedLoopTarget = 0; // target boost loop tries to keep fe
 */
 
 void updateTarget() {
-  uint32_t AdcVref = 2500; // mv — 2.5V internal reference
-  float voltageDividerRatio = 1 / (1120 / (1120 + 39000)); // 39k - 1120
+  float AdcVref = 2500; // mv — 2.5V internal reference
+  float voltageDividerRatio = 1.0 / (1120.0 / (1120.0 + 39000.0)); // 39k - 1120
 
   ADCClosedLoopTarget = ((shockVoltageSetpoint * 1023UL) / (AdcVref * voltageDividerRatio));
 }
@@ -83,9 +82,8 @@ void setPin(uint8_t pin, bool state) {
 */
 
 void ADCSetup() {
-  
+
   ADC0.CTRLA |= ADC_RESSEL_10BIT_gc; // 10-bit resolution
-  
 
   ADC0.CTRLA |= ADC_FREERUN_bm; // enable free running mode
 
@@ -120,10 +118,9 @@ void disablePeripherals() {
 }
 
 void gpioSetup () {
+  PORTA_DIRSET = boostGate; // gate as out
 
-  PORTA_DIRSET = boostGate; // PA3+PA6 as out
   setPin(boostGate, false); // ensure init low
-
 
   PORTA.OUTCLR = boostGate;
 
@@ -137,14 +134,16 @@ void i2cSetup () {
 }
 
 void setup() {
+
   gpioSetup();
+
   ADCSetup();
-
-  i2cSetup();
-
-  updateTarget();
   
   disablePeripherals();
+  
+  i2cSetup();
+  
+  updateTarget(); // haulting uC
   
   delay(5); // let the system settle before boosting
 
@@ -168,26 +167,28 @@ void delayCpuCycles(uint16_t cycles) {
 
 void loop() {
 
-
   cli();
   int32_t onTime = ((int32_t)ADCClosedLoopTarget - (int32_t)ADC0.RES);// >> 1;
-  sei();
   
+  sei();
   if (onTime > 25) onTime = 25; // inductor saturation limit
   if (onTime < 0) onTime = 0;
-  
-  
   cli();
+
   if (onTime > 0) {
     setPin(boostGate, true);
     delayCpuCycles(onTime);
     setPin(boostGate, false);
   }
   sei();
-  
+
   delayCpuCycles(26 - onTime);
 
+  // setPin(boostGate, false);
+  // delayCpuCycles(300);
+  // setPin(boostGate, true);
+  // delayCpuCycles(5);
 
-  
+
 }
 
