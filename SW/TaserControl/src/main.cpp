@@ -147,41 +147,42 @@ void setup() {
 */
 
 void setChannel (uint8_t channel, uint8_t state) { // 0 for high impedance, 1 for high, 2 for low, short not allowed
-  switch (channel) {
-    case 1:
-      PORTB.OUT &= ~(OutAHSPin & OutALSPin); // reset channel
-      asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
-      if (state == 1) { PORTB.OUT |= OutAHSPin; }
-      else if (state == 2) { PORTB.OUT |= OutALSPin; }
-      // state 3 would cause a shoot through
+  if(channel == 1){
+    PORTB.OUTCLR |= (OutAHSPin & OutALSPin); // reset channel
+    asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
 
-      break;
-    case 2:
-      PORTA.OUT &= ~(OutBHSPin & OutBLSPin); // reset channel
-      asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
+    if (state == 1) { PORTB.OUT |= OutAHSPin; }
+    else if (state == 2) { PORTB.OUT |= OutALSPin; }
+    // state 3 would cause a shoot through
+  }
 
-      if (state == 1) { PORTA.OUT |= OutBHSPin; }
-      else if (state == 2) { PORTA.OUT |= OutBLSPin; }
-      break;
-    case 3:
-      PORTA.OUT &= ~(OutCHSPin & OutCLSPin); // reset channel
-      asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
+  if(channel == 2){
+    PORTA.OUTCLR |= (OutBHSPin & OutBLSPin); // reset channel
+    asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
 
-      if (state == 1) { PORTA.OUT |= OutCHSPin; }
-      else if (state == 2) { PORTA.OUT |= OutCLSPin; }
-      break;
-    case 4:
-      PORTA.OUT &= ~(OutDHSPin & OutDLSPin); // reset channel
-      asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
+    if (state == 1) { PORTA.OUT |= OutBHSPin; }
+    else if (state == 2) { PORTA.OUT |= OutBLSPin; }
+  }
 
-      if (state == 1) { PORTA.OUT |= OutDHSPin; }
-      else if (state == 2) { PORTA.OUT |= OutDLSPin; }    
-      break;
-    default:
-      // what were you even trying to do?
-      break;
+  if(channel == 3){
+
+    PORTA.OUT &= ~(OutCHSPin & OutCLSPin); // reset channel
+    asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
+
+    if (state == 1) { PORTA.OUT |= OutCHSPin; }
+    else if (state == 2) { PORTA.OUT |= OutCLSPin; }
+  }
+
+  if(channel == 4){
+
+    PORTA.OUT &= ~(OutDHSPin & OutDLSPin); // reset channel
+    asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
+
+    if (state == 1) { PORTA.OUT |= OutDHSPin; }
+    else if (state == 2) { PORTA.OUT |= OutDLSPin; }
   }
 }
+
 
 void shock(uint8_t user = 3, uint16_t duration = 500, float frequency = 35) { // ms, Hz
   const uint16_t deadTime = 2; // time with all off to avoid shootThrough
@@ -242,15 +243,24 @@ void loop() {
   //   shockRequest = 0; // reset shock request
   // }
 
-  setChannel(1, 0);
-  delay(1000);
-  setChannel(1, 1);
+  setChannel(2, 0);
+  delay(100);
+  setChannel(2, 1);
   delay(2000);
-  setChannel(1, 0);
-  delay(1000);
-  setChannel(1, 2);
+  setChannel(2, 0);
+  delay(100);
+  setChannel(2, 2);
   delay(2000);
-
+  
+  
+  // PORTB.OUT = OutAHSPin;
+  // delay(2000);
+  // PORTB.OUT = 0;
+  // delay(100);
+  // PORTB.OUT = OutALSPin;
+  // delay(2000);
+  // PORTB.OUT = 0;
+  // delay(100);
   
 }
 
