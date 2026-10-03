@@ -122,6 +122,7 @@ void i2cSetup () {
 }
 
 void setup() {
+
   gpioSetup();
 
   allOutputsOff();
@@ -132,7 +133,7 @@ void setup() {
 
   delay(10); // wait for boost converter to turn on
   
-  setShockVoltage(20);
+  setShockVoltage(15);
 
 }
 
@@ -148,38 +149,38 @@ void setup() {
 
 void setChannel (uint8_t channel, uint8_t state) { // 0 for high impedance, 1 for high, 2 for low, short not allowed
   if(channel == 1){
-    PORTB.OUTCLR |= (OutAHSPin & OutALSPin); // reset channel
+    PORTB.OUTCLR = (OutAHSPin | OutALSPin); // reset channel
     asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
 
-    if (state == 1) { PORTB.OUT |= OutAHSPin; }
-    else if (state == 2) { PORTB.OUT |= OutALSPin; }
+    if (state == 1) { PORTB.OUTSET = OutAHSPin; }
+    else if (state == 2) { PORTB.OUTSET = OutALSPin; }
     // state 3 would cause a shoot through
   }
 
   if(channel == 2){
-    PORTA.OUTCLR |= (OutBHSPin & OutBLSPin); // reset channel
+    PORTA.OUTCLR = (OutBHSPin | OutBLSPin); // reset channel
     asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
 
-    if (state == 1) { PORTA.OUT |= OutBHSPin; }
-    else if (state == 2) { PORTA.OUT |= OutBLSPin; }
+    if (state == 1) { PORTA.OUTSET = OutBHSPin; }
+    else if (state == 2) { PORTA.OUTSET = OutBLSPin; }
   }
 
   if(channel == 3){
 
-    PORTA.OUT &= ~(OutCHSPin & OutCLSPin); // reset channel
+    PORTA.OUTCLR = (OutCHSPin | OutCLSPin); // reset channel
     asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
 
-    if (state == 1) { PORTA.OUT |= OutCHSPin; }
-    else if (state == 2) { PORTA.OUT |= OutCLSPin; }
+    if (state == 1) { PORTA.OUTSET = OutCHSPin; }
+    else if (state == 2) { PORTA.OUTSET = OutCLSPin; }
   }
 
   if(channel == 4){
 
-    PORTA.OUT &= ~(OutDHSPin & OutDLSPin); // reset channel
+    PORTA.OUTCLR = (OutDHSPin | OutDLSPin); // reset channel
     asm volatile ("nop\n"); // delay one clock cycle to avoid shoot through
 
-    if (state == 1) { PORTA.OUT |= OutDHSPin; }
-    else if (state == 2) { PORTA.OUT |= OutDLSPin; }
+    if (state == 1) { PORTA.OUTSET = OutDHSPin; }
+    else if (state == 2) { PORTA.OUTSET = OutDLSPin; }
   }
 }
 
@@ -243,24 +244,22 @@ void loop() {
   //   shockRequest = 0; // reset shock request
   // }
 
-  setChannel(2, 0);
-  delay(100);
+
+  allOutputsOff();
+  delay(3);
+  setChannel(1, 1);
+  setChannel(4, 2);
   setChannel(2, 1);
-  delay(2000);
-  setChannel(2, 0);
+  setChannel(3, 2); // uncommenting this line causes PinBHS to no longer toggle at all
   delay(100);
+  
+  allOutputsOff();
+  delay(3);
+  setChannel(1, 2);
+  setChannel(4, 1);
   setChannel(2, 2);
-  delay(2000);
-  
-  
-  // PORTB.OUT = OutAHSPin;
-  // delay(2000);
-  // PORTB.OUT = 0;
-  // delay(100);
-  // PORTB.OUT = OutALSPin;
-  // delay(2000);
-  // PORTB.OUT = 0;
-  // delay(100);
-  
+  setChannel(3, 1);
+  delay(100);
+
 }
 
