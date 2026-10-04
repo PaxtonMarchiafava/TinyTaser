@@ -15,4 +15,12 @@ Examples/**
 !Examples/ArduinoBridge/src/main.cpp
 !Examples/MinecraftHealthBar.PY
 
+!Examples/minecraftGameplay/
+!Examples/minecraftGameplay/Barrel.png
+!Examples/minecraftGameplay/craftingTable.png
+!Examples/minecraftGameplay/Furnace.png
+!Examples/minecraftGameplay/LargeChest.png
+!Examples/minecraftGameplay/Loom.png
+# !Examples/minecraftGameplay/Inventory.png
+
 README.md
