@@ -92,8 +92,8 @@ void gpioSetup () {
   PORTB.OUTCLR = OutALSPin | OutAHSPin;
 
 
-  // Input: PA3 (ShockSignalPin) — direction defaults to input, enable internal pull-up
-  PORTA.PIN3CTRL = PORT_PULLUPEN_bm;
+  // Input: PA1 (ShockSignalPin) — direction defaults to input, enable internal pull-up
+  PORTA.PIN1CTRL = PORT_PULLUPEN_bm;
 
   allOutputsOff();
 
@@ -103,7 +103,6 @@ void gpioSetup () {
 
 void onReceiveHandler(int numBytes) { // this is an interrupt, keep it lightweight
   while (Wire.available()) {
-    shockVoltage = Wire.read();
     shockRequest = Wire.read();
   }
 }
@@ -192,30 +191,27 @@ void shock(uint8_t user = 3, uint16_t duration = 500, float frequency = 35) { //
   uint32_t onTime_us = halfCyclePeriod - deadTime;
 
   // step 1, turn off some things
-  PORTA.OUT = 0;
-  PORTB.OUT = 0;
+  allOutputsOff();
 
   for (uint16_t i = 0; i < cycles; i++) {
 
-    // step 2, High side A/C + Low side B/D
-    if (user & 1) { PORTA.OUT |= OutAHSPin | OutDLSPin; }
-    if (user & 2) { PORTA.OUT |= OutCHSPin; PORTB.OUT = OutBLSPin; }
+    // step 2, High side A/b + Low side C/D
+    if (user & 1) { setChannel(1, 1); setChannel(4, 2); }
+    if (user & 2) { setChannel(2, 1); setChannel(3, 2); }
     waitUs(onTime_us); // let current pass through human
     allOutputsOff();
     delayMicroseconds(deadTime);
     
     // step 4, Low side A/C + HIGH side B/D
-    if (user & 1) { PORTA.OUT |= OutALSPin | OutDHSPin; }
-    if (user & 2) { PORTA.OUT |= OutCLSPin; PORTB.OUT = OutBHSPin; }
+    if (user & 1) { setChannel(1, 2); setChannel(4, 1); }
+    if (user & 2) { setChannel(2, 2); setChannel(3, 1); }
     waitUs(onTime_us); // let current pass through human
     allOutputsOff();
     delayMicroseconds(deadTime);
 
   }
 
-  // Last step, turn everything low to charge bootstrap
-  PORTA.OUT = OutALSPin | OutCLSPin | OutDLSPin;
-  PORTB.OUT = OutBLSPin;
+  allOutputsOff();
 
 }
 
@@ -235,31 +231,34 @@ void sleepDevice() {
 void loop() {
 
 
-  // if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
-  //   shock();
-  // }
+  if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
+    shock();
+  }
 
-  // if (shockRequest) {
-  //   shock(shockRequest);
-  //   shockRequest = 0; // reset shock request
-  // }
+  if (shockRequest) {
+    shock(shockRequest);
+    shockRequest = 0; // reset shock request
+  }
 
-
-  allOutputsOff();
-  delay(3);
-  setChannel(1, 1);
-  setChannel(4, 2);
-  setChannel(2, 1);
-  setChannel(3, 2); // uncommenting this line causes PinBHS to no longer toggle at all
-  delay(100);
-  
-  allOutputsOff();
-  delay(3);
   setChannel(1, 2);
-  setChannel(4, 1);
   setChannel(2, 2);
-  setChannel(3, 1);
-  delay(100);
+  setChannel(3, 2);
+  setChannel(4, 2);
+
+  // allOutputsOff();
+  // delay(3);
+  // setChannel(1, 1);
+  // setChannel(4, 2);
+  // setChannel(2, 1);
+  // setChannel(3, 2); // uncommenting this line causes PinBHS to no longer toggle at all
+  // delay(100);
+  // allOutputsOff();
+  // delay(3);
+  // setChannel(1, 2);
+  // setChannel(4, 1);
+  // setChannel(2, 2);
+  // setChannel(3, 1);
+  // delay(100);
 
 }
 

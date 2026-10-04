@@ -82,9 +82,9 @@ def setupSerial():
   print("com port open")
   # time.sleep(4)
 
-def dataToTaser (voltage, user):
-  print("Sending data to gateway arduino: Volatge: " + voltage + " User: " + user)
-  gateway.write(bytes([voltage, user]))
+def dataToTaser (user: int):
+  print("Sending data to gateway arduino: User: " + str(user))
+  gateway.write(bytes([user]))
 
 '''
 ┌──────┐┌──────┐┌──────┐┌──────┐┌──────┐┌──────┐
@@ -109,7 +109,7 @@ def run():
     newHealth = getHealth()
 
     if (health > newHealth): # means heath has decreased
-      dataToTaser(30, 3)
+      dataToTaser(3)
       print("⚡⚡⚡⚡")
 
     if (health != newHealth):
