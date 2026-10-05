@@ -16,11 +16,9 @@ Examples/**
 !Examples/MinecraftHealthBar.PY
 
 !Examples/minecraftGameplay/
-!Examples/minecraftGameplay/Barrel.png
-!Examples/minecraftGameplay/craftingTable.png
-!Examples/minecraftGameplay/Furnace.png
-!Examples/minecraftGameplay/LargeChest.png
-!Examples/minecraftGameplay/Loom.png
-# !Examples/minecraftGameplay/Inventory.png
+!Examples/minecraftGameplay/**
+Examples/minecraftGameplay/template2.png
+Examples/minecraftGameplay/template.png
+Examples/minecraftGameplay/MCgameplay.mp4
 
 README.md

@@ -4,6 +4,7 @@ from PIL import Image
 import cv2
 from symspellpy import SymSpell, Verbosity
 from datetime import datetime
+from pathlib import Path
 
 
 '''
@@ -40,17 +41,18 @@ Repeating Command Block
 Chain Command Block
 Structure Block
 Jigsaw Block
-Villager (trading GUI)
 Wandering Trader (trading GUI)
+Chest Boat (inventory GUI)
+Minecart with Chest
+Minecart with Hopper
+
+Villager (trading GUI)
 Horse
 Donkey
 Mule
 Llama
 Trader Llama
 Camel
-Chest Boat (inventory GUI)
-Minecart with Chest
-Minecart with Hopper
 Bundle
 Written Book / Writable Book (reading/writing screen)
 Recovery Compass? (No GUI)
@@ -66,8 +68,9 @@ sym_spell = SymSpell(max_dictionary_edit_distance=2, prefix_length=7)
 preset_words = ["SEARCH", "CRAFTING", "LOOM", "LARGE CHEST", "FURNACE", "INVENTORY", "CRAFTING", "BARREL"]
 for word in preset_words:
     sym_spell.create_dictionary_entry(word, count=1)
+
+folder = Path("C:\\Users\\paxto\\OneDrive\\Desktop\\LocalProjects\\TinyTaser\\Examples\\minecraftGameplay\\")
     
-start = datetime.now()
 
 def imagePreProcess(image: Image.Image) -> Image.Image:
 
@@ -127,31 +130,21 @@ def extract_text_easyocr(file_path: str) -> str:
     results = reader.readtext(image_array, detail=0, allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz", canvas_size=800, mag_ratio=1.0)
     return results
 
+numFiles = 0
+start = datetime.now()
 
-wordBank = extract_text_easyocr("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\Barrel.png")
-print(wordBank)
-for word in wordBank:
-    getEditDistance(word)
-    
-wordBank = extract_text_easyocr("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\Furnace.png")
-print(wordBank)
-for word in wordBank:
-    getEditDistance(word)
-    
-wordBank = extract_text_easyocr("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\LargeChest.png")
-print(wordBank)
-for word in wordBank:
-    getEditDistance(word)
-    
-wordBank = extract_text_easyocr("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\Loom.png")
-print(wordBank)
-for word in wordBank:
-    getEditDistance(word)
-    
-wordBank = extract_text_easyocr("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\craftingTable.png")
-print(wordBank)
-for word in wordBank:
-    getEditDistance(word)
+for file in folder.iterdir():
+    if file.is_file():
+        numFiles += 1
+        print(file)
+        wordBank = extract_text_easyocr(file)
+        print(wordBank)
+        for word in wordBank:
+            getEditDistance(word)
+
+
+
     
 print()
 print(datetime.now() - start)
+print(str((datetime.now() - start) / numFiles) + "per file")
