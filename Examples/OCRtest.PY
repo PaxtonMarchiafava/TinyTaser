@@ -65,7 +65,7 @@ reader = easyocr.Reader(['en']) # add more language codes as needed
 
 # Make dictionary for OCR correction
 sym_spell = SymSpell(max_dictionary_edit_distance=2, prefix_length=7)
-preset_words = ["SEARCH", "CRAFTING", "LOOM", "LARGE CHEST", "FURNACE", "INVENTORY", "CRAFTING", "BARREL"]
+preset_words = ["SEARCH", "CRAFTING", "LOOM", "LARGE", "CHEST", "FURNACE", "INVENTORY", "CRAFTING", "BARREL", "CARTOGRAPHY", "TABLE", "ACACIA", "BOAT", "WITH", "REPAIR", "NAME", "PRIMARY", "POWER", "SECONDARY", "BIRCH", "BLAST", "BREWING", "STAND", "CHERRY", "CRAFTER", "DARK", "OAK", "DISPENSER", "DROPPER", "ENCHANT", "ENDER", "REPAIR", "DISENCHANT", "ITEM", "HOPPER", "JUNGLE", "MANGROVE", "MINECART", "TRADES", "NOVICE", "CARTOGRAPHER", "FARMER", "PALE", "GAME", "MENU", "BACK", "ADVANCEMENTS", "STATISTICS", "OPTIONS", "WORLD", "SAVE", "AND", "QUIT", "TO", "TITLE", "POPLAR", "SHULKER", "UPGRADE", "GEAR", "SMOKER", "SPRUCE", "STONECUTTER", "WANDERING", "TRADER"]
 for word in preset_words:
     sym_spell.create_dictionary_entry(word, count=1)
 
@@ -112,10 +112,12 @@ def getEditDistance(ocr_word):
     if suggestions:
         # suggestions[0].term is the corrected word
         print(f"OCR: '{ocr_word}' -> Corrected to: '{suggestions[0].term}' (Distance: {suggestions[0].distance})")
+        return suggestions[0].distance
     else:
         # If it's too far from any preset word, leave it or handle it as unknown
         print(f"OCR: '{ocr_word}' -> No close match found in preset list.")
-    # return suggestions[0].distance
+        return -1
+
 
 def extract_text_easyocr(file_path: str) -> str:
     # Load and crop image
@@ -128,6 +130,10 @@ def extract_text_easyocr(file_path: str) -> str:
 
     # actually do the reading
     results = reader.readtext(image_array, detail=0, allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz", canvas_size=800, mag_ratio=1.0)
+
+    # split results by the space
+    results = [word for result in results for word in result.split()]
+
     return results
 
 numFiles = 0
@@ -140,7 +146,8 @@ for file in folder.iterdir():
         wordBank = extract_text_easyocr(file)
         print(wordBank)
         for word in wordBank:
-            getEditDistance(word)
+            if (getEditDistance(word) >= 0):
+                break
 
 
 
