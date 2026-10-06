@@ -6,80 +6,32 @@ from symspellpy import SymSpell, Verbosity
 from datetime import datetime
 from pathlib import Path
 
-
-'''
-Item List:
-Chest
-Trapped Chest
-Barrel
-Shulker Box (all colors)
-Ender Chest
-Hopper
-Dispenser
-Dropper
-Chiseled Bookshelf (UI-like interaction, though not a traditional inventory screen)
-Crafting Table
-Furnace
-Blast Furnace
-Smoker
-Brewing Stand
-Stonecutter
-Loom
-Grindstone
-Smithing Table
-Cartography Table
-Crafter
-Enchanting Table
-Anvil
-Chipped Anvil
-Damaged Anvil
-Beacon
-Jukebox (has a small interface in modern versions)
-Lectern (book reading interface)
-Command Block
-Repeating Command Block
-Chain Command Block
-Structure Block
-Jigsaw Block
-Wandering Trader (trading GUI)
-Chest Boat (inventory GUI)
-Minecart with Chest
-Minecart with Hopper
-
-Villager (trading GUI)
-Horse
-Donkey
-Mule
-Llama
-Trader Llama
-Camel
-Bundle
-Written Book / Writable Book (reading/writing screen)
-Recovery Compass? (No GUI)
-Map? (No GUI)
-Knowledge Book (special GUI/recipe interaction)
-'''
+trackingTime = 1 # variable to enable if we want time readouts
 
 # create OCR reader
-reader = easyocr.Reader(['en']) # add more language codes as needed
+reader = easyocr.Reader(['en'])
 
 # Make dictionary for OCR correction
 sym_spell = SymSpell(max_dictionary_edit_distance=2, prefix_length=7)
-preset_words = ["SEARCH", "CRAFTING", "LOOM", "LARGE", "CHEST", "FURNACE", "INVENTORY", "CRAFTING", "BARREL", "CARTOGRAPHY", "TABLE", "ACACIA", "BOAT", "WITH", "REPAIR", "NAME", "PRIMARY", "POWER", "SECONDARY", "BIRCH", "BLAST", "BREWING", "STAND", "CHERRY", "CRAFTER", "DARK", "OAK", "DISPENSER", "DROPPER", "ENCHANT", "ENDER", "REPAIR", "DISENCHANT", "ITEM", "HOPPER", "JUNGLE", "MANGROVE", "MINECART", "TRADES", "NOVICE", "CARTOGRAPHER", "FARMER", "PALE", "GAME", "MENU", "BACK", "ADVANCEMENTS", "STATISTICS", "OPTIONS", "WORLD", "SAVE", "AND", "QUIT", "TO", "TITLE", "POPLAR", "SHULKER", "UPGRADE", "GEAR", "SMOKER", "SPRUCE", "STONECUTTER", "WANDERING", "TRADER"]
+preset_words = ["SEARCH", "CRAFTING", "LOOM", "LARGE", "CHEST", "FURNACE", "INVENTORY", "CRAFTING", "BARREL", "CARTOGRAPHY", "TABLE", "ACACIA", "BOAT", "WITH", "REPAIR", "NAME", "PRIMARY", "POWER", "SECONDARY", "BIRCH", "BLAST", "BREWING", "STAND", "CHERRY", "CRAFTER", "DARK", "DISPENSER", "DROPPER", "ENCHANT", "ENDER", "REPAIR", "DISENCHANT", "ITEM", "HOPPER", "JUNGLE", "MANGROVE", "MINECART", "TRADES", "NOVICE", "CARTOGRAPHER", "FARMER", "PALE", "GAME", "MENU", "BACK", "ADVANCEMENTS", "STATISTICS", "OPTIONS", "WORLD", "SAVE", "AND", "QUIT", "TITLE", "POPLAR", "SHULKER", "UPGRADE", "GEAR", "SMOKER", "SPRUCE", "STONECUTTER", "WANDERING", "TRADER"] # removed To and Oak. The number 0 was causing false positives
+
 for word in preset_words:
     sym_spell.create_dictionary_entry(word, count=1)
 
-folder = Path("C:\\Users\\paxto\\OneDrive\\Desktop\\LocalProjects\\TinyTaser\\Examples\\minecraftGameplay\\")
+folder = Path("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay")
     
 
 def imagePreProcess(image: Image.Image) -> Image.Image:
+    if trackingTime:
+        preProcessStart = datetime.now()
+        
 
     # crop out outer 8th
     width, height = image.size
-    left = width // 8
-    top = height // 7
-    right = width - (width // 8)
-    bottom = height - (height // 3)
+    left = width // 4
+    top = height // 9
+    right = width - (width // 5)
+    bottom = height - (height // 2)
     finalImage = image.crop((left, top, right, bottom))
     # finalImage.save("___CROPPED.png")
 
@@ -92,7 +44,11 @@ def imagePreProcess(image: Image.Image) -> Image.Image:
 
     # small blur
     finalImage = cv2.GaussianBlur(finalImage, (7, 7), 0)
+    finalImage = cv2.GaussianBlur(finalImage, (7, 7), 0)
     # cv2.imwrite("___BLURRED.png", finalImage)
+    
+    finalImage = cv2.subtract(finalImage, 90)
+    # cv2.imwrite("___DARKENED.png", finalImage)
     
     # auto Stretch? (adaptive threshold)
     finalImage = cv2.adaptiveThreshold(finalImage, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2)
@@ -101,13 +57,22 @@ def imagePreProcess(image: Image.Image) -> Image.Image:
 
     # convert back to PIL Image before returning (matches your type hint)
     finalImage = Image.fromarray(finalImage)
+    
+    if trackingTime:
+        print("Image preProcess took: " + str(datetime.now() - preProcessStart))
 
     return finalImage
 
-# check word distance
 def getEditDistance(ocr_word):
+    if trackingTime:
+        getEditDistanceStart = datetime.now()
+    
     ocr_word = ocr_word.upper()
     suggestions = sym_spell.lookup(ocr_word, Verbosity.CLOSEST, max_edit_distance=2)
+    
+    if trackingTime:
+        print("getEditDistance took: " + str(datetime.now() - getEditDistanceStart))
+        
     
     if suggestions:
         # suggestions[0].term is the corrected word
@@ -118,10 +83,15 @@ def getEditDistance(ocr_word):
         print(f"OCR: '{ocr_word}' -> No close match found in preset list.")
         return -1
 
-
 def extract_text_easyocr(file_path: str) -> str:
-    # Load and crop image
+    
+    # Load image
     image = Image.open(file_path).convert("RGB")
+    
+    if trackingTime:
+        ocrStart = datetime.now()    
+    
+    # preProcess image
     cropped_image = imagePreProcess(image)
     # cropped_image.save("cropped_preview.png")
 
@@ -129,10 +99,13 @@ def extract_text_easyocr(file_path: str) -> str:
     image_array = np.array(cropped_image)
 
     # actually do the reading
-    results = reader.readtext(image_array, detail=0, allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz", canvas_size=800, mag_ratio=1.0)
+    results = reader.readtext(image_array, detail=0, allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz", canvas_size=320, mag_ratio=1.0)
 
     # split results by the space
     results = [word for result in results for word in result.split()]
+
+    if trackingTime:
+        print("OCR took: " + str(datetime.now() - ocrStart))
 
     return results
 
@@ -142,7 +115,7 @@ start = datetime.now()
 for file in folder.iterdir():
     if file.is_file():
         numFiles += 1
-        print(file)
+        print("    " + str(file))
         wordBank = extract_text_easyocr(file)
         print(wordBank)
         for word in wordBank:
@@ -150,8 +123,13 @@ for file in folder.iterdir():
                 break
 
 
+# wordBank = extract_text_easyocr("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay\\beacon.png")
+# wordBank = extract_text_easyocr("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay\\Loom.png")
+# print(wordBank)
+# for word in wordBank:
+#     getEditDistance(word)
 
     
 print()
 print(datetime.now() - start)
-print(str((datetime.now() - start) / numFiles) + "per file")
+print(str((datetime.now() - start) / numFiles) + " per file")
