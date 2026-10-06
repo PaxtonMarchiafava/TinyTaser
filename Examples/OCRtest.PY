@@ -18,7 +18,8 @@ preset_words = ["SEARCH", "CRAFTING", "LOOM", "LARGE", "CHEST", "FURNACE", "INVE
 for word in preset_words:
     sym_spell.create_dictionary_entry(word, count=1)
 
-folder = Path("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay")
+# folder = Path("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay")
+folder = Path("C:\\Users\\paxto\\OneDrive\\Desktop\\LocalProjects\\TinyTaser\\Examples\\minecraftGameplay\\")
     
 
 def imagePreProcess(image: Image.Image) -> Image.Image:
