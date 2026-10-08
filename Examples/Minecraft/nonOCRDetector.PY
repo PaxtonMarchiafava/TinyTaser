@@ -7,47 +7,32 @@ import cv2
 
 trackingTime = 1 # variable to enable if we want time readouts
 
-
-
 # folder = Path("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay")
 folder = Path(Path(__file__).resolve().parent / "gameplayImages")
 
-def imagePreProcess(image: Image.Image) -> Image.Image:
+def imagePreProcess(image: Image.Image, cropType) -> Image.Image:
     if trackingTime:
         preProcessStart = datetime.now()
         
 
-    # crop out outer 8th
-    width, height = image.size
-    left = width // 4
-    top = height // 9
-    right = width - (width // 5)
-    bottom = height - (height // 2)
-    finalImage = image.crop((left, top, right, bottom))
-    # finalImage.save("___CROPPED.png")
-
-    # convert PIL -> numpy grayscale array for OpenCV
-    finalImage = np.array(finalImage.convert("L")) # "L" = grayscale, uint8
-
-    # de-noise
-    # finalImage = cv2.fastNlMeansDenoising(finalImage, h=30)
-    # cv2.imwrite("___DENOISED.png", finalImage)
-
-    # small blur
-    finalImage = cv2.GaussianBlur(finalImage, (7, 7), 0)
-    finalImage = cv2.GaussianBlur(finalImage, (7, 7), 0)
-    # cv2.imwrite("___BLURRED.png", finalImage)
-    
-    finalImage = cv2.subtract(finalImage, 90)
-    # cv2.imwrite("___DARKENED.png", finalImage)
-    
-    # auto Stretch? (adaptive threshold)
-    finalImage = cv2.adaptiveThreshold(finalImage, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2)
-    # cv2.imwrite("___STRETCHED.png", finalImage)
-    
+    if cropType == 1: # regular menu
+        width, height = image.size
+        left = width * 0.2
+        top = height * 0.25
+        right = width - (width * 0.2)
+        bottom = height - (height * 0.25)
+        finalImage = image.crop((left, top, right, bottom))
+    if cropType == 2: # pause menu
+        width, height = image.size
+        left = width * 0.4
+        top = height * 0.43
+        right = width - (width * 0.4)
+        bottom = height - (height * 0.48)
+        finalImage = image.crop((left, top, right, bottom))
+    # finalImage.save("_______CROPPED.png")
 
     # convert back to PIL Image before returning (matches your type hint)
-    finalImage = Image.fromarray(finalImage)
+    # finalImage = Image.fromarray(finalImage)
     
     if trackingTime:
         print("Image preProcess took: " + str(datetime.now() - preProcessStart))
@@ -56,28 +41,29 @@ def imagePreProcess(image: Image.Image) -> Image.Image:
 
 def isTaseWorthy(image_path):
 
-    
     if trackingTime:
         start = datetime.now()
 
     image = Image.open(image_path).convert("RGB")
 
-    
-
     # color check
-    img = np.array(image.convert("RGB"))
+    croppedImage = np.array(imagePreProcess(image, 1))
     target = np.array([198, 198, 198])
     tol = 15
-
-    mask = np.all(np.abs(img - target) <= tol, axis=-1)
+    mask = np.all(np.abs(croppedImage - target) <= tol, axis=-1)
     count = int(mask.sum())
 
     if trackingTime:
       print("colorCheck: " + str(datetime.now() - start))
       start = datetime.now()
+    
+    if (count > (0.03 * (croppedImage.shape[0] * croppedImage.shape[1]))):
+        return False
 
     # image check
-    example = cv2.imread(image_path)
+    # example = cv2.imread(image_path)
+    example = np.array(imagePreProcess(image, 2))
+    example = example[:, :, ::-1].copy()
     photo = cv2.imread(Path(__file__).resolve().parent / "searchImages" / "bug.png")
 
     result = cv2.matchTemplate(photo, example, cv2.TM_CCOEFF_NORMED)
@@ -86,13 +72,10 @@ def isTaseWorthy(image_path):
     if trackingTime:
         print("imageCheck: " + str(datetime.now() - start))
 
-
-    if (count > (0.03 * (img.shape[0] * img.shape[1])) or score > 0.8):
+    if (score > 0.8):
         return False
     else:
         return True
-    
-        
 
 
 numFiles = 0
@@ -106,14 +89,6 @@ for file in folder.iterdir():
             print("    tase")
         else:
             print("menu")
-
-
-# wordBank = extract_text_easyocr("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay\\beacon.png")
-# wordBank = extract_text_easyocr("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay\\Loom.png")
-# print(wordBank)
-# for word in wordBank:
-#     getEditDistance(word)
-
     
 print()
 print(datetime.now() - start)
