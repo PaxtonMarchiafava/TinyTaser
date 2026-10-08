@@ -15,10 +15,13 @@ Examples/**
 !Examples/ArduinoBridge/src/main.cpp
 !Examples/MinecraftHealthBar.PY
 
-!Examples/minecraftGameplay/
-!Examples/minecraftGameplay/**
-Examples/minecraftGameplay/template2.png
-Examples/minecraftGameplay/template.png
-Examples/minecraftGameplay/MCgameplay.mp4
+!Examples/Minecraft/
+!Examples/Minecraft/OCRTest.PY
+!Examples/Minecraft/nonOCRDetector.PY
+!Examples/Minecraft/gameplayImages/
+!Examples/Minecraft/gameplayImages/**
+!Examples/Minecraft/searchImages/
+!Examples/Minecraft/searchImages/**
 
 README.md
+Examples/OCRtest.PY
