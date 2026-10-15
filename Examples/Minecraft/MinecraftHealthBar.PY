@@ -9,7 +9,10 @@ from datetime import datetime
 from pathlib import Path
 import cv2
 
-healthBarArea = (600, 1000, 320, 35) # area in full screenshot that health bar shows up
+healthBarArea = (600, 1000, 320, 35) # area in full screenshot that health bar shows up # left right width height
+
+trackingTime = 1 # variable to enable if we want time readouts
+usingSerial = 0 # variable to enable serial communications
 
 
 '''
@@ -41,7 +44,6 @@ def fullScreenScreenshot():
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 '''
 
-trackingTime = 1 # variable to enable if we want time readouts
 
 
 # folder = Path("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay")
@@ -67,24 +69,21 @@ def imagePreProcess(image: Image.Image, cropType) -> Image.Image:
         bottom = height - (height * 0.48)
         finalImage = image.crop((left, top, right, bottom))
     # finalImage.save("_______CROPPED.png")
-
-    # convert back to PIL Image before returning (matches your type hint)
-    # finalImage = Image.fromarray(finalImage)
     
     if trackingTime:
         print("Image preProcess took: " + str(datetime.now() - preProcessStart))
 
     return finalImage
 
-def isTaseWorthy(image_path):
+def isTaseWorthy(imageObj):
 
     if trackingTime:
         start = datetime.now()
 
-    image = Image.open(image_path).convert("RGB")
+    # image = Image.open(imageObj).convert("RGB")
 
     # color check
-    croppedImage = np.array(imagePreProcess(image, 1))
+    croppedImage = np.array(imagePreProcess(imageObj, 1))
     target = np.array([198, 198, 198])
     tol = 15
     mask = np.all(np.abs(croppedImage - target) <= tol, axis=-1)
@@ -98,8 +97,7 @@ def isTaseWorthy(image_path):
         return False
 
     # image check
-    # example = cv2.imread(image_path)
-    example = np.array(imagePreProcess(image, 2))
+    example = np.array(imagePreProcess(imageObj, 2))
     example = example[:, :, ::-1].copy()
     photo = cv2.imread(Path(__file__).resolve().parent / "searchImages" / "bug.png")
 
@@ -125,11 +123,15 @@ def isTaseWorthy(image_path):
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 '''
 
-def getHealth(): # returns how much health the user currently has from 1 to 20 
+def getHealth(imageObj): # returns how much health the user currently has from 1 to 20 
   
   health = 0
   
-  fullHealthBarImage = pyautogui.screenshot(region=healthBarArea)
+  # fullHealthBarImage = pyautogui.screenshot(region=healthBarArea)
+  left, top, width, height = healthBarArea
+  cropBox = (left, top, left + width, top + height)
+  fullHealthBarImage = imageObj.crop(cropBox)
+  
 
   imageArray = []
   
@@ -187,25 +189,49 @@ def dataToTaser (user: int):
 
 def run():
 
-  gateway = serial.Serial()  # open serial port
-  setupSerial()
+  if usingSerial:
+    gateway = serial.Serial()  # open serial port
+    setupSerial()
 
   health = 0
   newHealth = 0
 
   while (True):
-    time.sleep(0.05)
+    if trackingTime:
+      cycleStartTime = datetime.now()
+      tempTime = cycleStartTime
     
-    if isTaseWorthy():
-      newHealth = getHealth()
+    time.sleep(0.1)
     
+    screenshot = pyautogui.screenshot()
+    
+    
+    if isTaseWorthy(screenshot):
+      if trackingTime:
+        print("Taseworthy completed in: " + str(datetime.now() - tempTime))
+        tempTime = datetime.now()
+      newHealth = getHealth(screenshot)
+      if trackingTime:
+        print("New health set in: " + str(datetime.now() - tempTime))
+        tempTime = datetime.now()
+      
+      
+    else:  
+      if trackingTime:
+        print("Taseworthy completed in: " + str(datetime.now() - tempTime))
+        tempTime = datetime.now()
+      
 
     if (health > newHealth): # means heath has decreased
-      dataToTaser(3)
+      if usingSerial:
+        dataToTaser(3)
       print("⚡⚡⚡⚡")
 
     if (health != newHealth):
       health = newHealth
+    
+    if trackingTime:
+      print("total cycle completed in: " + str(datetime.now() - cycleStartTime))
 
     print(health)
 
