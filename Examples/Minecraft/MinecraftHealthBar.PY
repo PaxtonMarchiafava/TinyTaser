@@ -11,7 +11,7 @@ import cv2
 
 healthBarArea = (600, 1000, 320, 35) # area in full screenshot that health bar shows up # left right width height
 
-trackingTime = 1 # variable to enable if we want time readouts
+trackingTime = 0 # variable to enable if we want time readouts
 usingSerial = 0 # variable to enable serial communications
 
 
@@ -43,11 +43,6 @@ def fullScreenScreenshot():
 │  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  ┌┐  └┘  │
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 '''
-
-
-
-# folder = Path("C:\\Users\\paxtcogh\\Desktop\\Projects\\OCR\\minecraftGameplay")
-folder = Path(Path(__file__).resolve().parent / "gameplayImages")
 
 def imagePreProcess(image: Image.Image, cropType) -> Image.Image:
     if trackingTime:
@@ -156,7 +151,7 @@ def getHealth(imageObj, colorChannel): # returns how much health the user curren
     sum /= redPhoto.width * redPhoto.height
     # print(sum)
 
-    if sum > 100:
+    if sum > 120:
       health += 1
 
   return health
@@ -205,7 +200,7 @@ def run():
       cycleStartTime = datetime.now()
       tempTime = cycleStartTime
     
-    time.sleep(0.5)
+    time.sleep(0.1)
     
     screenshot = pyautogui.screenshot()
     
@@ -229,6 +224,8 @@ def run():
     if (health > newHealth): # means heath has decreased
       if usingSerial:
         dataToTaser(3)
+      print("⚡⚡⚡⚡")
+      print("⚡⚡⚡⚡")
       print("⚡⚡⚡⚡")
 
     if (health != newHealth):
