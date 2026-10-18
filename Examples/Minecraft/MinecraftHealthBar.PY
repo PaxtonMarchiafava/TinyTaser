@@ -95,6 +95,10 @@ def isTaseWorthy(imageObj):
     
     if (count > (0.03 * (croppedImage.shape[0] * croppedImage.shape[1]))):
         return False
+      
+    # regen all white check
+    if getHealth(imageObj, "B") > 1:
+      return False
 
     # image check
     example = np.array(imagePreProcess(imageObj, 2))
@@ -123,7 +127,7 @@ def isTaseWorthy(imageObj):
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 '''
 
-def getHealth(imageObj): # returns how much health the user currently has from 1 to 20 
+def getHealth(imageObj, colorChannel): # returns how much health the user currently has from 1 to 20 
   
   health = 0
   
@@ -141,7 +145,7 @@ def getHealth(imageObj): # returns how much health the user currently has from 1
     cropSection = (x1, 0, x2, fullHealthBarImage.height * (7/9))
   
     # imageArray.append(fullHealthBarImage.crop(cropSection))
-    redPhoto = fullHealthBarImage.crop(cropSection).getchannel("R")
+    redPhoto = fullHealthBarImage.crop(cropSection).getchannel(colorChannel)
     # redPhoto.show()
 
     redHist = redPhoto.histogram()
@@ -201,7 +205,7 @@ def run():
       cycleStartTime = datetime.now()
       tempTime = cycleStartTime
     
-    time.sleep(0.1)
+    time.sleep(0.5)
     
     screenshot = pyautogui.screenshot()
     
@@ -210,7 +214,7 @@ def run():
       if trackingTime:
         print("Taseworthy completed in: " + str(datetime.now() - tempTime))
         tempTime = datetime.now()
-      newHealth = getHealth(screenshot)
+      newHealth = getHealth(screenshot, "R")
       if trackingTime:
         print("New health set in: " + str(datetime.now() - tempTime))
         tempTime = datetime.now()
