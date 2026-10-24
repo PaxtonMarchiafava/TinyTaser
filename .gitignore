@@ -23,5 +23,11 @@ Examples/**
 !Examples/Minecraft/searchImages/
 !Examples/Minecraft/searchImages/**
 
+!Examples/MarioKart/
+!Examples/MarioKart/Training/
+!Examples/MarioKart/Training/ModelTrainer.PY
+!Examples/MarioKart/Training/getTrainingData.PY
+Examples/MarioKart/marioKart.PY
+
 README.md
 Examples/OCRtest.PY
