@@ -19,9 +19,6 @@ dateTimeStart = datetime.now()
 
 script_dir = Path(__file__).resolve().parent
 
-video_path = script_dir / "vids" / "simglePlayer1.mp4"
-output_folder = script_dir / "img"
-
 # Map original labels to class indices
 label_map = {
   "0": 0,
@@ -93,6 +90,8 @@ def load_dataset(image_folder, labels_path, image_size=(60, 45)):
 
     # Split: 2/3 training, 1/3 testing
     split = int(len(images) * 2 / 3)
+
+    print("Num Images: ", len(images))
 
     train_images = images[:split]
     train_labels = labels[:split]
