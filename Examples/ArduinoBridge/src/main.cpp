@@ -6,6 +6,8 @@
 
 uint8_t voltage = 0; // in V
 uint8_t user = 0;
+uint8_t duration = 0;
+uint8_t frequency = 0;
 
 
 #define LED_PIN 2
@@ -13,11 +15,13 @@ uint8_t user = 0;
 Adafruit_NeoPixel pixel(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 
 
-void writeValues(uint8_t device, uint8_t voltage, uint8_t users) {
+void writeValues(uint8_t device, uint8_t userCmd, uint8_t durationCmd, uint8_t frequencyCmd) {
 
   Wire.beginTransmission(device);
   
-  Wire.write(users);
+  Wire.write(userCmd);
+  Wire.write(durationCmd);
+  Wire.write(frequencyCmd);
 
   Wire.endTransmission();
 
@@ -55,6 +59,8 @@ void loop() {
   delay(1);
   if (Serial.available()) {
     user = Serial.read();
+    duration = Serial.read();
+    frequency = Serial.read();
     Serial.println((int) user);
     
     while (Serial.available()){   Serial.read();   } // eat remaining data in buffer
@@ -62,7 +68,7 @@ void loop() {
   }
   
   if (user > 0) {    
-    writeValues(0x67, voltage, user);
+    writeValues(0x67, user, duration, frequency);
     if ((user & 3) == 3) { writeLED(10, 0, 7); }
     else if (user & 1) { writeLED(0, 0, 7); }
     else if (user & 2) { writeLED(7, 0, 0); }

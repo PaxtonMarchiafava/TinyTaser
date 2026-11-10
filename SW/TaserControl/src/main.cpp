@@ -28,7 +28,9 @@
 #define boostAddy 0x69 // twi address of boost converter ic 
 
 uint8_t shockVoltage = 0;
-uint8_t shockRequest = 0; // shockRequest.0 is player 0, and so on
+volatile uint8_t shockRequest = 0; // shockRequest.0 is player 0, and so on
+volatile uint8_t shockDuration = 0; // s
+volatile uint8_t shockFrequency = 35; // Hz
 
 
 /*
@@ -102,8 +104,13 @@ void gpioSetup () {
 }
 
 void onReceiveHandler(int numBytes) { // this is an interrupt, keep it lightweight
-  while (Wire.available()) {
+  if (Wire.available()) {
     shockRequest = Wire.read();
+    shockDuration = Wire.read();
+    shockFrequency = Wire.read();
+  } 
+  if (Wire.available()) {
+    Wire.read();
   }
 }
 
@@ -183,8 +190,7 @@ void setChannel (uint8_t channel, uint8_t state) { // 0 for high impedance, 1 fo
   }
 }
 
-
-void shock(uint8_t user = 3, uint16_t duration = 500, float frequency = 35) { // ms, Hz
+void shock(uint8_t user = 3, uint32_t duration = 500, float frequency = 35) { // ms, Hz
   const uint16_t deadTime = 2; // time with all off to avoid shootThrough
   uint16_t cycles = ((duration * frequency) / 1000);
   uint32_t halfCyclePeriod = (uint32_t)(500000.0f / frequency); // µs per half-cycle
@@ -210,9 +216,7 @@ void shock(uint8_t user = 3, uint16_t duration = 500, float frequency = 35) { //
     delayMicroseconds(deadTime);
 
   }
-
   allOutputsOff();
-
 }
 
 // set sleep modes
@@ -236,29 +240,8 @@ void loop() {
   }
 
   if (shockRequest) {
-    shock(shockRequest);
+    shock(shockRequest, shockDuration * 1000, shockFrequency);
     shockRequest = 0; // reset shock request
   }
 
-  setChannel(1, 2);
-  setChannel(2, 2);
-  setChannel(3, 2);
-  setChannel(4, 2);
-
-  // allOutputsOff();
-  // delay(3);
-  // setChannel(1, 1);
-  // setChannel(4, 2);
-  // setChannel(2, 1);
-  // setChannel(3, 2); // uncommenting this line causes PinBHS to no longer toggle at all
-  // delay(100);
-  // allOutputsOff();
-  // delay(3);
-  // setChannel(1, 2);
-  // setChannel(4, 1);
-  // setChannel(2, 2);
-  // setChannel(3, 1);
-  // delay(100);
-
 }
-

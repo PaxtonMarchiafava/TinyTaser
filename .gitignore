@@ -15,6 +15,9 @@ Examples/**
 !Examples/ArduinoBridge/src/main.cpp
 !Examples/MinecraftHealthBar.PY
 
+!Examples/Duolingo/
+!Examples/Duolingo/Duolingo.PY
+
 !Examples/Minecraft/
 !Examples/Minecraft/OCRTest.PY
 !Examples/Minecraft/nonOCRDetector.PY
