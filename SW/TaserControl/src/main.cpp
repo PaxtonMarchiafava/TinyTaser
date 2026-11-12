@@ -1,4 +1,6 @@
 
+// 030225
+
 // using the compiler flag -Os
 
 
@@ -104,14 +106,16 @@ void gpioSetup () {
 }
 
 void onReceiveHandler(int numBytes) { // this is an interrupt, keep it lightweight
-  if (Wire.available()) {
-    shockRequest = Wire.read();
-    shockDuration = Wire.read();
-    shockFrequency = Wire.read();
-  } 
-  if (Wire.available()) {
-    Wire.read();
+  if (Wire.available() != 3 || numBytes != 3) {
+    while (Wire.available()) {
+      Wire.read();
+    }
+    return;
   }
+
+  shockRequest = Wire.read();
+  shockDuration = Wire.read();
+  shockFrequency = Wire.read();
 }
 
 void onRequestHandler() {
@@ -241,7 +245,7 @@ void loop() {
 
   if (shockRequest) {
     shock(shockRequest, shockDuration * 1000, shockFrequency);
-    shockRequest = 0; // reset shock request
   }
-
+  shockRequest = 0; // reset shock request
+  shockDuration = 0;
 }

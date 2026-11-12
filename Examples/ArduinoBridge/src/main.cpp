@@ -61,7 +61,12 @@ void loop() {
     user = Serial.read();
     duration = Serial.read();
     frequency = Serial.read();
-    Serial.println((int) user);
+    Serial.print("User: ");
+    Serial.print((int) user);
+    Serial.print("\t\t\tDuration: ");
+    Serial.print((int) duration);
+    Serial.print("\t\t\tfrequency: ");
+    Serial.println((int) frequency);
     
     while (Serial.available()){   Serial.read();   } // eat remaining data in buffer
     
