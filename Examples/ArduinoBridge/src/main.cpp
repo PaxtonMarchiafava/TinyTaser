@@ -50,7 +50,7 @@ void setup() {
   delay(50);
   writeLED(0, 0, 0);
 
-  while (!Serial) { ; }
+  // while (!Serial) { ; }
 
 }
 
@@ -61,15 +61,16 @@ void loop() {
     user = Serial.read();
     duration = Serial.read();
     frequency = Serial.read();
+
+    while (Serial.available()){   Serial.read();   } // eat remaining data in buffer
+
     Serial.print("User: ");
     Serial.print((int) user);
     Serial.print("\t\t\tDuration: ");
     Serial.print((int) duration);
     Serial.print("\t\t\tfrequency: ");
     Serial.println((int) frequency);
-    
-    while (Serial.available()){   Serial.read();   } // eat remaining data in buffer
-    
+    Serial.flush();
   }
   
   if (user > 0) {    
