@@ -57,7 +57,7 @@ void setup() {
 void loop() {
   
   delay(1);
-  if (Serial.available()) {
+  if (Serial.available() >= 3) {
     user = Serial.read();
     duration = Serial.read();
     frequency = Serial.read();
