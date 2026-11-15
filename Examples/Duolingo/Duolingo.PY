@@ -7,10 +7,10 @@ import os
 from pathlib import Path
 import serial
 
-comPort = 3
+comPort = 10
 
 tasing = 1
-taseData = [3, 4, 40] # user, duration (s), frequency(Hz)
+taseData = [3, 2, 40] # user, duration (s), frequency(Hz)
 
 script_dir = Path(__file__).resolve().parent
 
@@ -88,9 +88,10 @@ if __name__ == "__main__":
 
 
       if 0 < red_portion - green_portion - 0.0005:
-          print("⚡⚡⚡⚡⚡⚡⚡")
-          if (tasing):
-            serialPort.write(bytes(taseData));
+        print("⚡⚡⚡⚡⚡⚡⚡")
+        if (tasing):
+          serialPort.write(bytes(taseData));
+        time.sleep(taseData[1] + 1)
       else:
           print(red_portion - green_portion)
 
