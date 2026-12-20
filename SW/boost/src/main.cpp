@@ -1,5 +1,7 @@
 
-// code for 2 stage boost converter on the tiny taser
+
+// code for boost converter on the tiny taser
+// V3.8
 
 // using the compiler flag -Os
 
@@ -33,7 +35,7 @@ volatile uint16_t ADCClosedLoopTarget = 0; // target boost loop tries to keep fe
 
 void updateTarget() {
   float AdcVref = 2500; // mv — 2.5V internal reference
-  float voltageDividerRatio = 1.0 / (1120.0 / (1120.0 + 39000.0)); // 39k - 1120
+  float voltageDividerRatio = 1.0 / (1000.0 / (1000.0 + 48000.0)); // 39k - 1120
 
   ADCClosedLoopTarget = ((shockVoltageSetpoint * 1023UL) / (AdcVref * voltageDividerRatio));
 }

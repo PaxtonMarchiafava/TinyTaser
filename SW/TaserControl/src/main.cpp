@@ -97,7 +97,8 @@ void gpioSetup () {
 
 
   // Input: PA1 (ShockSignalPin) — direction defaults to input, enable internal pull-up
-  PORTA.PIN1CTRL = PORT_PULLUPEN_bm;
+  PORTA.DIRCLR = ShockSignalPin;
+  // PORTA.PIN1CTRL = PORT_PULLUPEN_bm; // no longer need pull up as we have a pull down mounted on the board
 
   allOutputsOff();
 
@@ -239,7 +240,7 @@ void sleepDevice() {
 void loop() {
 
 
-  if (!(PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
+  if ((PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
     shock();
   }
 
