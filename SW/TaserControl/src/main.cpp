@@ -29,6 +29,8 @@
 #define twiSlaveAddy 0x67 // TWI slave address
 #define boostAddy 0x69 // twi address of boost converter ic 
 
+#define maxShockDuration 10000UL // ms, longest shock allowed no matter what is requested
+
 uint8_t shockVoltage = 0;
 volatile uint8_t shockRequest = 0; // shockRequest.0 is player 0, and so on
 volatile uint8_t shockDuration = 0; // s
@@ -196,6 +198,8 @@ void setChannel (uint8_t channel, uint8_t state) { // 0 for high impedance, 1 fo
 }
 
 void shock(uint8_t user = 3, uint32_t duration = 500, float frequency = 35) { // ms, Hz
+  if (duration > maxShockDuration) duration = maxShockDuration;
+
   const uint16_t deadTime = 2; // time with all off to avoid shootThrough
   uint16_t cycles = ((duration * frequency) / 1000);
   uint32_t halfCyclePeriod = (uint32_t)(500000.0f / frequency); // µs per half-cycle
@@ -245,7 +249,7 @@ void loop() {
   }
 
   if (shockRequest) {
-    shock(shockRequest, shockDuration * 1000, shockFrequency);
+    shock(shockRequest, shockDuration * 1000UL, shockFrequency);
   }
   shockRequest = 0; // reset shock request
   shockDuration = 0;
