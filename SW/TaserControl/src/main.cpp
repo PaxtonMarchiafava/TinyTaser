@@ -35,6 +35,7 @@ uint8_t shockVoltage = 0;
 volatile uint8_t shockRequest = 0; // shockRequest.0 is player 0, and so on
 volatile uint8_t shockDuration = 0; // s
 volatile uint8_t shockFrequency = 35; // Hz
+volatile bool stopRequested = false; // set by an i2c command with user 0, ends the current shock
 
 
 /*
@@ -48,11 +49,16 @@ volatile uint8_t shockFrequency = 35; // Hz
 */
 
 // splits delays because delayMicroseconds can only count to 16383
+// waits 1ms at a time so a stop request ends the wait early and the watchdog stays fed
 void waitUs(uint32_t us) {
   uint32_t ms_part = us / 1000; // as fas as I know this should auto truncate
   uint16_t us_part = us % 1000;
-  if (ms_part) delay(ms_part);
-  if (us_part) delayMicroseconds(us_part);
+  while (ms_part--) {
+    if (stopRequested) return;
+    wdt_reset();
+    delay(1);
+  }
+  if (us_part && !stopRequested) delayMicroseconds(us_part);
 }
 
 // turns all out pins off
@@ -119,6 +125,8 @@ void onReceiveHandler(int numBytes) { // this is an interrupt, keep it lightweig
   shockRequest = Wire.read();
   shockDuration = Wire.read();
   shockFrequency = Wire.read();
+
+  if (shockRequest == 0) stopRequested = true; // user 0 means stop
 }
 
 void onRequestHandler() {
@@ -147,6 +155,9 @@ void setup() {
   delay(10); // wait for boost converter to turn on
   
   setShockVoltage(15);
+
+  // reset if the code hangs for ~0.25s. A reset floats the output pins, so the gate drivers turn off
+  _PROTECTED_WRITE(WDT.CTRLA, WDT_PERIOD_256CLK_gc);
 
 }
 
@@ -208,7 +219,7 @@ void shock(uint8_t user = 3, uint32_t duration = 500, float frequency = 35) { //
   // step 1, turn off some things
   allOutputsOff();
 
-  for (uint16_t i = 0; i < cycles; i++) {
+  for (uint16_t i = 0; i < cycles && !stopRequested; i++) {
 
     // step 2, High side A/b + Low side C/D
     if (user & 1) { setChannel(1, 1); setChannel(4, 2); }
@@ -216,6 +227,8 @@ void shock(uint8_t user = 3, uint32_t duration = 500, float frequency = 35) { //
     waitUs(onTime_us); // let current pass through human
     allOutputsOff();
     delayMicroseconds(deadTime);
+
+    if (stopRequested) break;
     
     // step 4, Low side A/C + HIGH side B/D
     if (user & 1) { setChannel(1, 2); setChannel(4, 1); }
@@ -243,9 +256,12 @@ void sleepDevice() {
 
 void loop() {
 
+  wdt_reset();
 
   if ((PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
-    shock();
+    shock(); // does nothing after a stop request until the pin is released
+  } else {
+    stopRequested = false; // a stop that lands after this still ends the shock below
   }
 
   if (shockRequest) {

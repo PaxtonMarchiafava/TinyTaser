@@ -80,6 +80,8 @@ void loop() {
     Serial.print("\t\t\tfrequency: ");
     Serial.println((int) frequency);
     Serial.flush();
+
+    if (user == 0) { writeValues(0x67, 0, 0, 0); } // user 0 stops the current shock
   }
   
   if (user > 0) {    
