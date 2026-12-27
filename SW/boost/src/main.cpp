@@ -20,7 +20,7 @@
 
 #define twiSlaveAddy 0x69 // TWI slave address
 
-volatile uint32_t shockVoltageSetpoint = 20000; // initialize boost
+volatile uint32_t shockVoltageSetpoint = 15000; // initialize boost. Matches what TaserControl asks for, in case its message never arrives
 volatile uint16_t ADCClosedLoopTarget = 0; // target boost loop tries to keep feedback at
 
 /*
@@ -33,6 +33,8 @@ volatile uint16_t ADCClosedLoopTarget = 0; // target boost loop tries to keep fe
 └──────┘└──────┘└──────┘└──────┘└──────┘└──────┘
 */
 
+#define maxShockVoltage 30 // V, highest voltage that can be requested. Feedback saturates at ~122V so this must stay well below that
+
 void updateTarget() {
   float AdcVref = 2500; // mv — 2.5V internal reference
   float voltageDividerRatio = 1.0 / (1000.0 / (1000.0 + 48000.0)); // 39k - 1120
@@ -42,7 +44,9 @@ void updateTarget() {
 
 void twiReceive(int byteCount) {
   if (Wire.available()) {
-    shockVoltageSetpoint = Wire.read() * 1000UL; // data comes in in volts, convert to mv
+    uint8_t requestedVoltage = Wire.read();
+    if (requestedVoltage > maxShockVoltage) requestedVoltage = maxShockVoltage;
+    shockVoltageSetpoint = requestedVoltage * 1000UL; // data comes in in volts, convert to mv
   }
 
   while (Wire.available()) // clear buffer of any extra data

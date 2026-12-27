@@ -29,10 +29,13 @@
 #define twiSlaveAddy 0x67 // TWI slave address
 #define boostAddy 0x69 // twi address of boost converter ic 
 
+#define maxShockDuration 10000UL // ms, longest shock allowed no matter what is requested
+
 uint8_t shockVoltage = 0;
 volatile uint8_t shockRequest = 0; // shockRequest.0 is player 0, and so on
 volatile uint8_t shockDuration = 0; // s
 volatile uint8_t shockFrequency = 35; // Hz
+volatile bool stopRequested = false; // set by an i2c command with user 0, ends the current shock
 
 
 /*
@@ -46,11 +49,16 @@ volatile uint8_t shockFrequency = 35; // Hz
 */
 
 // splits delays because delayMicroseconds can only count to 16383
+// waits 1ms at a time so a stop request ends the wait early and the watchdog stays fed
 void waitUs(uint32_t us) {
   uint32_t ms_part = us / 1000; // as fas as I know this should auto truncate
   uint16_t us_part = us % 1000;
-  if (ms_part) delay(ms_part);
-  if (us_part) delayMicroseconds(us_part);
+  while (ms_part--) {
+    if (stopRequested) return;
+    wdt_reset();
+    delay(1);
+  }
+  if (us_part && !stopRequested) delayMicroseconds(us_part);
 }
 
 // turns all out pins off
@@ -60,10 +68,17 @@ void allOutputsOff() {
 }
 
 // i2c write to boost converter
-void setShockVoltage(uint8_t voltage) {
-  Wire.beginTransmission(boostAddy);
-  Wire.write(voltage);
-  Wire.endTransmission();
+// returns true once the boost converter acknowledges, retries a few times if it doesnt
+bool setShockVoltage(uint8_t voltage) {
+  for (uint8_t attempt = 0; attempt < 5; attempt++) {
+    Wire.beginTransmission(boostAddy);
+    Wire.write(voltage);
+    if (Wire.endTransmission() == 0) return true;
+
+    TWI0.MSTATUS = TWI_ARBLOST_bm | TWI_BUSERR_bm; // clear error flags (write 1 to clear) so the next try can go out
+    delay(5);
+  }
+  return false;
 }
 
 /*
@@ -117,18 +132,25 @@ void onReceiveHandler(int numBytes) { // this is an interrupt, keep it lightweig
   shockRequest = Wire.read();
   shockDuration = Wire.read();
   shockFrequency = Wire.read();
+
+  if (shockRequest == 0) stopRequested = true; // user 0 means stop
 }
 
 void onRequestHandler() {
   Wire.write(0x67); // I HAVE NOTHING TO OFFER YOU
 }
 
+// ~100kHz i2c clock. fSCL = F_CPU / (10 + 2*MBAUD + F_CPU*tRise), with tRise ~600ns for the 4.7k pull ups
+#define masterBaud (uint8_t)((F_CPU / 100000UL - 10 - (F_CPU / 1000000UL) * 600 / 1000) / 2)
 void i2cSetup () {
   Wire.begin(twiSlaveAddy);
   Wire.onReceive(onReceiveHandler);
   Wire.onRequest(onRequestHandler);
   
-  TWI0.MCTRLA |= TWI_ENABLE_bm;           // also enable master side
+  // Wire.begin(address) only sets up the slave side, so the master clock speed has to be set by hand
+  TWI0.MCTRLA = 0;                        // MBAUD should only be changed while master is off
+  TWI0.MBAUD = masterBaud;
+  TWI0.MCTRLA = TWI_ENABLE_bm;            // also enable master side
   TWI0.MSTATUS = TWI_BUSSTATE_IDLE_gc;    // force master bus state to idle
 }
 
@@ -145,6 +167,9 @@ void setup() {
   delay(10); // wait for boost converter to turn on
   
   setShockVoltage(15);
+
+  // reset if the code hangs for ~0.25s. A reset floats the output pins, so the gate drivers turn off
+  _PROTECTED_WRITE(WDT.CTRLA, WDT_PERIOD_256CLK_gc);
 
 }
 
@@ -196,6 +221,8 @@ void setChannel (uint8_t channel, uint8_t state) { // 0 for high impedance, 1 fo
 }
 
 void shock(uint8_t user = 3, uint32_t duration = 500, float frequency = 35) { // ms, Hz
+  if (duration > maxShockDuration) duration = maxShockDuration;
+
   const uint16_t deadTime = 2; // time with all off to avoid shootThrough
   uint16_t cycles = ((duration * frequency) / 1000);
   uint32_t halfCyclePeriod = (uint32_t)(500000.0f / frequency); // µs per half-cycle
@@ -204,7 +231,7 @@ void shock(uint8_t user = 3, uint32_t duration = 500, float frequency = 35) { //
   // step 1, turn off some things
   allOutputsOff();
 
-  for (uint16_t i = 0; i < cycles; i++) {
+  for (uint16_t i = 0; i < cycles && !stopRequested; i++) {
 
     // step 2, High side A/b + Low side C/D
     if (user & 1) { setChannel(1, 1); setChannel(4, 2); }
@@ -212,6 +239,8 @@ void shock(uint8_t user = 3, uint32_t duration = 500, float frequency = 35) { //
     waitUs(onTime_us); // let current pass through human
     allOutputsOff();
     delayMicroseconds(deadTime);
+
+    if (stopRequested) break;
     
     // step 4, Low side A/C + HIGH side B/D
     if (user & 1) { setChannel(1, 2); setChannel(4, 1); }
@@ -239,14 +268,23 @@ void sleepDevice() {
 
 void loop() {
 
+  wdt_reset();
 
   if ((PORTA.IN & ShockSignalPin)) { // this would be better off as an interrupt. Sometimes im lazy
-    shock();
+    shock(); // does nothing after a stop request until the pin is released
+  } else {
+    stopRequested = false; // a stop that lands after this still ends the shock below
   }
 
-  if (shockRequest) {
-    shock(shockRequest, shockDuration * 1000, shockFrequency);
+  // copy and clear the request with interrupts off so an i2c message can't land in between and get erased
+  cli();
+  uint8_t request = shockRequest;
+  uint8_t duration = shockDuration;
+  uint8_t frequency = shockFrequency;
+  shockRequest = 0;
+  sei();
+
+  if (request) {
+    shock(request, duration * 1000UL, frequency);
   }
-  shockRequest = 0; // reset shock request
-  shockDuration = 0;
 }

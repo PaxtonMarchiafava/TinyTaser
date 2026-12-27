@@ -9,6 +9,9 @@ uint8_t user = 0;
 uint8_t duration = 0;
 uint8_t frequency = 0;
 
+uint32_t ledOnTime = 0; // ms, when the LED was last turned on
+bool ledOn = false;
+
 
 #define LED_PIN 2
 #define LED_COUNT 1
@@ -80,6 +83,8 @@ void loop() {
     Serial.print("\t\t\tfrequency: ");
     Serial.println((int) frequency);
     Serial.flush();
+
+    if (user == 0) { writeValues(0x67, 0, 0, 0); } // user 0 stops the current shock
   }
   
   if (user > 0) {    
@@ -89,9 +94,14 @@ void loop() {
     else if (user & 2) { writeLED(7, 0, 0); }
     user = 0;
 
-    delay(500);
+    ledOnTime = millis();
+    ledOn = true;
+  }
 
+  // dont use delay() here. Serial bytes would pile up, and 3 old style 1 byte commands look like 1 new style command
+  if (ledOn && millis() - ledOnTime >= 500) {
     writeLED(0, 0, 0);
+    ledOn = false;
   }
 
 }
