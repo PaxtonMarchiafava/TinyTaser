@@ -276,9 +276,15 @@ void loop() {
     stopRequested = false; // a stop that lands after this still ends the shock below
   }
 
-  if (shockRequest) {
-    shock(shockRequest, shockDuration * 1000UL, shockFrequency);
+  // copy and clear the request with interrupts off so an i2c message can't land in between and get erased
+  cli();
+  uint8_t request = shockRequest;
+  uint8_t duration = shockDuration;
+  uint8_t frequency = shockFrequency;
+  shockRequest = 0;
+  sei();
+
+  if (request) {
+    shock(request, duration * 1000UL, frequency);
   }
-  shockRequest = 0; // reset shock request
-  shockDuration = 0;
 }
