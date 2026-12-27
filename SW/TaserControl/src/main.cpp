@@ -68,10 +68,17 @@ void allOutputsOff() {
 }
 
 // i2c write to boost converter
-void setShockVoltage(uint8_t voltage) {
-  Wire.beginTransmission(boostAddy);
-  Wire.write(voltage);
-  Wire.endTransmission();
+// returns true once the boost converter acknowledges, retries a few times if it doesnt
+bool setShockVoltage(uint8_t voltage) {
+  for (uint8_t attempt = 0; attempt < 5; attempt++) {
+    Wire.beginTransmission(boostAddy);
+    Wire.write(voltage);
+    if (Wire.endTransmission() == 0) return true;
+
+    TWI0.MSTATUS = TWI_ARBLOST_bm | TWI_BUSERR_bm; // clear error flags (write 1 to clear) so the next try can go out
+    delay(5);
+  }
+  return false;
 }
 
 /*
@@ -133,12 +140,17 @@ void onRequestHandler() {
   Wire.write(0x67); // I HAVE NOTHING TO OFFER YOU
 }
 
+// ~100kHz i2c clock. fSCL = F_CPU / (10 + 2*MBAUD + F_CPU*tRise), with tRise ~600ns for the 4.7k pull ups
+#define masterBaud (uint8_t)((F_CPU / 100000UL - 10 - (F_CPU / 1000000UL) * 600 / 1000) / 2)
 void i2cSetup () {
   Wire.begin(twiSlaveAddy);
   Wire.onReceive(onReceiveHandler);
   Wire.onRequest(onRequestHandler);
   
-  TWI0.MCTRLA |= TWI_ENABLE_bm;           // also enable master side
+  // Wire.begin(address) only sets up the slave side, so the master clock speed has to be set by hand
+  TWI0.MCTRLA = 0;                        // MBAUD should only be changed while master is off
+  TWI0.MBAUD = masterBaud;
+  TWI0.MCTRLA = TWI_ENABLE_bm;            // also enable master side
   TWI0.MSTATUS = TWI_BUSSTATE_IDLE_gc;    // force master bus state to idle
 }
 

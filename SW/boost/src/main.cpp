@@ -20,7 +20,7 @@
 
 #define twiSlaveAddy 0x69 // TWI slave address
 
-volatile uint32_t shockVoltageSetpoint = 20000; // initialize boost
+volatile uint32_t shockVoltageSetpoint = 15000; // initialize boost. Matches what TaserControl asks for, in case its message never arrives
 volatile uint16_t ADCClosedLoopTarget = 0; // target boost loop tries to keep feedback at
 
 /*
