@@ -8,24 +8,31 @@ import cv2
 from pathlib import Path
 from datetime import datetime
 
-timing = 0
+timing = 1
 
-comPort = 10
+comPort = 7
 
-tasing = 0
+tasing = 1
 taseData = [3, 2, 40] # user, duration (s), frequency(Hz)
 
 
 def initSerial():
   global serialPort
-  serialPort = serial.Serial() # open serial port
+  serialPort = serial.Serial()
   serialPort.port = "COM" + str(comPort)
   serialPort.baudrate = 115200
   serialPort.timeout = 0.1 # read timeout value. we dont read here
-  try:
-    serialPort.open()
-  except serial.SerialException as e:
-    print("Serial port couldnt open due to \n", e)
+
+  while True:
+    try:
+      serialPort.open()
+      break # success, leave the loop
+    except serial.SerialException as e:
+      print("Serial port couldn't open due to:\n", e)
+      print("Retrying soon")
+      time.sleep(5)
+
+  print("Serial Connected")
 
 
 def build_template_pyramid(template_gray, scale_range=(0.75, 1.25), scale_steps=10):
@@ -87,9 +94,9 @@ if __name__ == "__main__":
   
     scRegion = {
       "left": monitor["left"] + round(monitor["width"] / 3),
-      "top": monitor["top"] + round(monitor["height"] / 3),
+      "top": monitor["top"] + round(monitor["height"] / 4),
       "width": round(monitor["width"] / 3),
-      "height": round(monitor["height"] / 3)
+      "height": round(monitor["height"] / 4)
     }
     
   if tasing:
@@ -123,8 +130,8 @@ if __name__ == "__main__":
         if (runOver == False):
           if (tasing):
             serialPort.write(bytes(taseData));
-            time.sleep(taseData[1])
           print(match, "⚡⚡⚡⚡⚡")
+          time.sleep(taseData[1])
           runOver = True
         
       else:
